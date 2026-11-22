@@ -1,0 +1,144 @@
+'use strict';
+/* =============== INVOICE DOC =============== */
+function invoiceHtml(inv, forPrint = true) {
+  const S = DB.settings, c = custOf(inv.custId), paid = invPaid(inv), pays = DB.payments.filter(p => p.invoiceId === inv.id).sort((a, b) => a.ts - b.ts);
+  const j = inv.jobId && jobOf(inv.jobId); const sub = sum(inv.lines, l => l.qty * l.price);
+  return `<div class="top"><div><div class="brand">${esc(S.shop)}</div><div class="muted sm">${esc(S.address)}<br>${esc(S.phone)}${S.email ? ' · ' + esc(S.email) : ''}</div></div><div style="text-align:right"><div class="badge">${inv.void ? 'Void' : invStatus(inv) === 'paid' ? 'Paid' : 'Invoice'}</div><h3 style="margin-top:6px">${inv.code}</h3><div class="muted sm">Date ${fmtDate(inv.date)}${inv.due && inv.due !== inv.date ? '<br>Due ' + fmtDate(inv.due) : ''}</div></div></div>
+  <div class="grid2"><div><div class="muted sm">Billed to</div><b>${esc(c ? c.name : 'Walk-in customer')}</b><div class="sm">${esc(c ? c.phone : '')}<br>${esc(c ? c.address : '')}</div></div>${j ? `<div><div class="muted sm">Repair</div><b>${esc(j.code)} · ${esc(j.brand)} ${esc(j.model)}</b><div class="sm">${esc(j.issue)}</div></div>` : '<div></div>'}</div>
+  <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${esc(l.desc)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
+  <div class="tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${inv.discount ? `<div><span>Discount</span><span>−${money(inv.discount)}</span></div>` : ''}<div class="g"><span>Total</span><span>${money(inv.amount)}</span></div><div><span>Paid</span><span>${money(paid)}</span></div>${!inv.void ? `<div><span><b>Balance due</b></span><span><b>${money(invBalance(inv))}</b></span></div>` : ''}</div>
+  ${pays.length ? `<div class="sm muted" style="margin-top:14px">Payments: ${pays.map(p => `${fmtShort(p.date)} ${esc(p.method)} ${money(p.amount)}`).join(' · ')}</div>` : ''}<div class="foot">${esc(S.footer)}</div>`;
+}
+function openInvoice(id) {
+  const i = invOf(id) || DB.invoices.find(x => x.code === id); if (!i) return;
+  if (canSee('invoices')) go('invoices/' + i.code); else openInvoiceDrawer(i.code, true);
+}
+function shareText(inv) { const c = custOf(inv.custId); return `${DB.settings.shop} — invoice ${inv.code} dated ${fmtDate(inv.date)}: total ${money(inv.amount)}, paid ${money(invPaid(inv))}, balance ${money(invBalance(inv))}. Thank you!`; }
+async function openVoidInvoice(inv) {
+  const paid = invPaid(inv);
+  if (await confirmDialog({ title: `Void ${inv.code}?`, msg: `This cancels the invoice${inv.type === 'sale' ? ' and returns sold items to stock' : ''}. ${paid > 0 ? `A refund of <b>${money(paid)}</b> will be recorded.` : ''}`, confirm: 'Void invoice', danger: true })) { voidInvoice(inv, true); changed(); toast(`${inv.code} voided`); }
+}
+function openInvoiceDrawer(code, standalone) {
+  const i0 = DB.invoices.find(i => i.code === code); if (!i0) { toast('Invoice not found', { tone: 'err' }); !standalone && quietHash('invoices'); return; }
+  const I = () => invOf(i0.id);
+  const h = drawer({
+    width: 560, onClose: () => !standalone && quietHash('invoices'), title: () => I().code, sub: () => `${invPill(I())} <span class="muted">${I().type === 'job' ? 'Repair invoice' : 'POS sale'}</span>`,
+    render: () => { const i = I(), t = invPaid(i); return `<div class="tiles"><div><small>Total</small><b>${money(i.amount)}</b></div><div><small>Paid</small><b>${money(t)}</b></div><div class="${invBalance(i) > 0 ? 'warn' : ''}"><small>Balance</small><b>${money(invBalance(i))}</b></div><div><small>${invBalance(i) > 0 && i.due < todayS() ? 'Overdue since' : 'Date'}</small><b>${fmtShort(invBalance(i) > 0 && i.due < todayS() ? i.due : i.date)}</b></div></div><div class="doc">${invoiceHtml(i)}</div>${i.type === 'job' && i.jobId && jobOf(i.jobId) ? `<a class="btn sm" href="#/jobs/${jobOf(i.jobId).code}">${ic('wrench', 13)}Open job ${jobOf(i.jobId).code}</a>` : ''}`; },
+    actions: () => { const i = I(), a = [{ label: 'Print', icon: 'printer', fn: () => printDoc(invoiceHtml(I()), 'Invoice ' + I().code) }]; if (!i.void) { const c = custOf(i.custId); a.push({ label: 'Share', icon: 'zap', fn: (hh, b) => menu(b, [...(c && c.phone ? [{ l: 'WhatsApp', i: 'phone', fn: () => window.open(waLink(c.phone, shareText(I())), '_blank') }] : []), ...(c && c.email ? [{ l: 'Email', i: 'mail', fn: () => location.href = `mailto:${c.email}?subject=${encodeURIComponent('Invoice ' + I().code)}&body=${encodeURIComponent(shareText(I()))}` }] : []), { l: 'Copy summary', i: 'copy', fn: () => { navigator.clipboard && navigator.clipboard.writeText(shareText(I())); toast('Summary copied'); } }], { align: 'left' }) }); if (isMgr()) a.push({ label: 'Void', kind: 'ghost danger-t', fn: () => openVoidInvoice(I()) }); if (invBalance(i) > 0) a.push({ label: 'Record payment', kind: 'primary', icon: 'plus', fn: () => openRecordPayment({ invoice: I() }) }); } return a; }
+  });
+  h.el.addEventListener('click', e => { if (e.target.closest('a.btn')) h.close(true); });
+}
+PAGES.invoices = {
+  cfg() {
+    return {
+      id: 'invoices', csvName: 'invoices', searchPh: 'Search invoice or customer…', sort: 'date', dir: 'desc', rows: () => DB.invoices, search: i => `${i.code} ${custName(i.custId)} ${i.type === 'job' ? 'repair' : 'pos sale'}`,
+      tabs: [{ k: 'all', l: 'All' }, { k: 'due', l: 'Balance due', fn: i => !i.void && invBalance(i) > 0 }, { k: 'overdue', l: 'Overdue', fn: i => !i.void && invBalance(i) > 0 && i.due < todayS() }, { k: 'paid', l: 'Paid', fn: i => invStatus(i) === 'paid' }, { k: 'void', l: 'Void', fn: i => i.void }],
+      filters: [{ k: 'type', l: 'All types', opts: () => [['job', 'Repair'], ['sale', 'POS sale']], fn: (i, v) => i.type === v }],
+      cols: [
+        { k: 'code', label: 'Invoice', sort: i => i.code, render: i => `<span class="mono">${i.code}</span>` }, { k: 'cust', label: 'Customer', sort: i => custName(i.custId).toLowerCase(), render: i => `<div class="ident">${avatar(custName(i.custId), 28)}<div><b>${esc(custName(i.custId))}</b><small>${i.type === 'job' ? 'Repair · ' + ((jobOf(i.jobId) || {}).code || '') : 'POS sale'}</small></div></div>`, csv: i => custName(i.custId) },
+        { k: 'date', label: 'Date', sort: i => i.date, render: i => fmtDate(i.date), csv: i => i.date }, { k: 'due', label: 'Due', hide: 'md', sort: i => i.due, render: i => `<span class="${!i.void && invBalance(i) > 0 && i.due < todayS() ? 'bad-t' : ''}">${fmtShort(i.due)}</span>`, csv: i => i.due },
+        { k: 'amount', label: 'Amount', align: 'right', sort: i => i.amount, render: i => money(i.amount), csv: i => i.amount }, { k: 'paid', label: 'Paid', align: 'right', hide: 'md', sort: invPaid, render: i => money(invPaid(i)), csv: invPaid },
+        { k: 'bal', label: 'Balance', align: 'right', sort: invBalance, render: i => invBalance(i) > 0 ? `<b class="bad-t">${money(invBalance(i))}</b>` : '<span class="muted">—</span>', csv: invBalance }, { k: 'status', label: 'Status', sort: i => invStatus(i), render: invPill, csv: i => invStatus(i) }
+      ],
+      onRow: id => go('invoices/' + invOf(id).code),
+      menu: i => [{ l: 'View', i: 'eye', fn: () => go('invoices/' + i.code) }, { l: 'Print', i: 'printer', fn: () => printDoc(invoiceHtml(i), 'Invoice ' + i.code) }, ...(!i.void && invBalance(i) > 0 ? [{ l: 'Record payment', i: 'plus', fn: () => openRecordPayment({ invoice: i }) }] : []), ...(!i.void && isMgr() ? ['-', { l: 'Void invoice', i: 'x', danger: true, fn: () => openVoidInvoice(i) }] : [])],
+      emptyIcon: 'file', emptyTitle: 'No invoices yet', emptyMsg: 'Invoices are created when a repair is delivered or a POS sale is completed.'
+    };
+  },
+  kpis() { const act = DB.invoices.filter(i => !i.void), m = todayS().slice(0, 7); const od = act.filter(i => invBalance(i) > 0 && i.due < todayS()); return `<div class="kpis k4"><div class="kpi"><div class="kpi-l">Outstanding</div><div class="kpi-v ${sum(act, invBalance) > 0 ? 'warn-t' : ''}">${moneyW(sum(act, invBalance))}</div></div><div class="kpi"><div class="kpi-l">Overdue invoices</div><div class="kpi-v">${od.length}</div></div><div class="kpi"><div class="kpi-l">Invoiced this month</div><div class="kpi-v">${moneyW(sum(act.filter(i => i.date.startsWith(m)), i => i.amount))}</div></div><div class="kpi"><div class="kpi-l">Collected this month</div><div class="kpi-v">${moneyW(sum(DB.payments.filter(p => p.date.startsWith(m)), p => p.amount))}</div></div></div>`; },
+  render() { return `${pageHeader('Invoices', 'Repair and POS invoices, balances and payments.')}<div id="vKpis"></div><div id="vView"></div>`; },
+  mount(root, arg) { this.root = root; this.c = this.cfg(); $('#vKpis', root).innerHTML = this.kpis(); $('#vView', root).innerHTML = listHtml(this.c); listMount(this.c); if (arg) this.onArg(arg); },
+  refresh() { $('#vKpis', this.root).innerHTML = this.kpis(); this.c.redraw(); }, onArg(arg) { arg ? openInvoiceDrawer(arg) : closeDrawer(); }
+};
+
+/* =============== POS =============== */
+const POS = { cart: [], cust: '', discount: 0, method: 'Cash', received: null, cat: 'All', q: '', tab: 'pos', branch: null };
+const posTotals = () => { const sub = sum(POS.cart, l => l.qty * l.price); const disc = clamp(+POS.discount || 0, 0, sub); const total = sub - disc; const rec = POS.received === null ? total : +POS.received || 0; return { sub, disc, total, rec, due: Math.max(0, total - rec), change: Math.max(0, rec - total) }; };
+function posAdd(item) {
+  if (item.stock <= 0) return toast(`${item.name} is out of stock`, { tone: 'err' });
+  const l = POS.cart.find(x => x.itemId === item.id); const cur_ = l ? l.qty : 0; if (cur_ + 1 > item.stock) return toast(`Only ${item.stock} in stock`, { tone: 'err' });
+  if (l) l.qty++; else POS.cart.push({ itemId: item.id, name: item.name, qty: 1, price: item.price, cost: item.cost }); PAGES.sales.drawCart();
+}
+function openCustomLine() {
+  formModal({ title: 'Custom item', sub: 'Services or items not in inventory (no stock tracking).', size: 'sm', submit: 'Add to cart', fields: [{ name: 'name', label: 'Description', req: true, span: 2, ph: 'e.g. Screen guard fitting' }, { name: 'price', label: 'Price', type: 'number', min: 0, step: '0.01', prefix: cur(), req: true }, { name: 'qty', label: 'Qty', type: 'number', min: 1, step: '1', req: true }], values: { qty: 1 }, onSubmit: v => { POS.cart.push({ itemId: null, name: v.name, qty: v.qty, price: v.price, cost: 0, custom: true }); PAGES.sales.drawCart(); } });
+}
+function showReceipt(inv) {
+  const c = custOf(inv.custId);
+  const h = modal({
+    title: 'Sale complete', size: 'md', body: `<div class="rcpt-ok"><span>${ic('check', 22)}</span><b>${money(inv.amount)}</b><small>${inv.code} · ${invStatus(inv) === 'paid' ? 'Paid in full' : 'Balance ' + money(invBalance(inv)) + ' due'}</small></div><div class="doc rc">${invoiceHtml(inv)}</div>`,
+    actions: [{ label: 'Print receipt', kind: '', fn: () => printDoc(invoiceHtml(inv), 'Receipt ' + inv.code) }, { label: 'New sale', kind: 'primary', fn: h => h.close() }]
+  });
+}
+async function posCharge() {
+  if (!POS.cart.length) return toast('Cart is empty', { tone: 'err' });
+  const t = posTotals(); if (t.due > 0.004 && !POS.cust) return toast('Select a customer to sell on credit, or collect the full amount.', { tone: 'err', ms: 4200 });
+  if (POS.received !== null && +POS.received < 0) return;
+  const { inv } = createSale({ lines: POS.cart.map(l => ({ ...l })), custId: POS.cust || null, discount: t.disc, method: POS.method, received: t.rec, branch: POS.branch || DB.settings.branches[0] });
+  POS.cart = []; POS.discount = 0; POS.received = null; POS.cust = ''; changed(); PAGES.sales.drawAll(); showReceipt(inv);
+}
+PAGES.sales = {
+  render() { return `${pageHeader('Sales (POS)', 'Sell accessories and parts over the counter.', segmented('stab', [['pos', 'Point of sale', 'receipt'], ['hist', 'History', 'list']], POS.tab))}<div id="sView"></div>`; },
+  mount(root) {
+    this.root = root; this.draw();
+    root.addEventListener('click', e => {
+      const s = e.target.closest('[data-seg=stab] button'); if (s) { POS.tab = s.dataset.v; $$('[data-seg=stab] button', root).forEach(b => b.classList.toggle('on', b === s)); this.draw(); return; }
+      const t = e.target; let b;
+      if ((b = t.closest('[data-padd]'))) return posAdd(itemOf(b.dataset.padd));
+      if ((b = t.closest('[data-pcat]'))) { POS.cat = b.dataset.pcat; this.drawGrid(); $$('[data-pcat]', root).forEach(x => x.classList.toggle('on', x === b)); return; }
+      if ((b = t.closest('[data-q]'))) { const l = POS.cart[+b.dataset.i]; const d = +b.dataset.q; if (l) { const it = itemOf(l.itemId); if (d > 0 && it && l.qty + 1 > it.stock) return toast(`Only ${it.stock} in stock`, { tone: 'err' }); l.qty += d; if (l.qty <= 0) POS.cart.splice(+b.dataset.i, 1); this.drawCart(); } return; }
+      if ((b = t.closest('[data-prm]'))) { POS.cart.splice(+b.dataset.prm, 1); this.drawCart(); return; }
+      if (t.closest('[data-custom]')) return openCustomLine();
+      if (t.closest('[data-clear]')) { POS.cart = []; POS.discount = 0; POS.received = null; this.drawCart(); return; }
+      if (t.closest('[data-charge]')) return posCharge();
+      if ((b = t.closest('[data-pm]'))) { POS.method = b.dataset.pm; this.drawCart(); return; }
+      if (t.closest('[data-pnewc]')) return openCustomerForm(null, c => { POS.cust = c.id; this.drawCart(); });
+    });
+    root.addEventListener('change', e => { if (e.target.id === 'posCust') { POS.cust = e.target.value; this.drawCart(); } if (e.target.id === 'posBranch') POS.branch = e.target.value; });
+    root.addEventListener('input', e => {
+      if (e.target.id === 'posSearch') { POS.q = e.target.value; this.drawGrid(); }
+      if (e.target.id === 'posDisc') { POS.discount = e.target.value; this.totals(); } if (e.target.id === 'posRec') { POS.received = e.target.value === '' ? null : e.target.value; this.totals(true); }
+    });
+    root.addEventListener('keydown', e => { if (e.target.id === 'posSearch' && e.key === 'Enter') { const q = POS.q.trim().toLowerCase(); const ex = DB.items.find(i => i.sku.toLowerCase() === q); const list = ex ? [ex] : this.matches(); if (list.length === 1) { posAdd(list[0]); e.target.value = ''; POS.q = ''; this.drawGrid(); } else if (!list.length) toast('No matching item', { tone: 'err' }); } });
+  },
+  draw() {
+    const v = $('#sView', this.root);
+    if (POS.tab === 'hist') { this.c = this.histCfg(); v.innerHTML = listHtml(this.c); listMount(this.c); return; }
+    v.innerHTML = `<div class="pos"><section class="pos-l"><div class="lv-bar"><label class="search wide">${ic('search', 15)}<input id="posSearch" type="search" placeholder="Search item or scan SKU, press Enter…" value="${esc(POS.q)}" autocomplete="off"></label></div><div class="chips">${['All', ...ITEM_CATS].map(c => `<button class="chip ${POS.cat === c ? 'on' : ''}" data-pcat="${c}">${c}</button>`).join('')}</div><div class="pgrid" id="pGrid"></div></section><section class="pos-r card" id="pCart"></section></div>`;
+    this.drawGrid(); this.drawCart();
+  },
+  matches() { const q = POS.q.trim().toLowerCase(); return DB.items.filter(i => (POS.cat === 'All' || i.category === POS.cat) && (!q || (i.name + ' ' + i.sku).toLowerCase().includes(q))); },
+  drawGrid() {
+    const g = $('#pGrid', this.root); if (!g) return; const list = this.matches();
+    g.innerHTML = list.length ? list.map(i => { const inCart = (POS.cart.find(l => l.itemId === i.id) || {}).qty || 0; return `<button class="pcard ${i.stock <= 0 ? 'oos' : ''}" data-padd="${i.id}" ${i.stock <= 0 ? 'disabled' : ''}><span class="pc-cat">${esc(i.category)}</span><b>${esc(i.name)}</b><span class="pc-f"><em>${money(i.price)}</em><small class="${itemState(i)}">${i.stock <= 0 ? 'Out' : i.stock + ' left'}</small></span>${inCart ? `<i class="pc-b">${inCart}</i>` : ''}</button>`; }).join('') : emptyState('search', DB.items.length ? 'No matching items' : 'No inventory yet', DB.items.length ? 'Try another search or category.' : 'Add items in Inventory to start selling.', DB.items.length ? '' : '<button class="btn sm primary" onclick="go(\'inventory\')">Go to inventory</button>');
+  },
+  drawCart() {
+    const el = $('#pCart', this.root); if (!el) return; const t = posTotals(); this.drawGrid();
+    el.innerHTML = `<div class="card-h"><b>Current sale</b>${POS.cart.length ? `<button class="lnk" data-clear>Clear</button>` : ''}</div>
+    <div class="cust-sel"><select class="inp" id="posCust"><option value="">Walk-in customer</option>${opts(DB.customers.map(c => [c.id, `${c.name} · ${c.phone}`]), POS.cust)}</select><button class="icon-btn" data-pnewc aria-label="New customer" title="New customer">${ic('plus', 15)}</button></div>
+    ${DB.settings.branches.length > 1 ? `<select class="inp sm" id="posBranch">${opts(DB.settings.branches, POS.branch || DB.settings.branches[0])}</select>` : ''}
+    <div class="cart">${POS.cart.length ? POS.cart.map((l, i) => `<div class="cl-row"><div class="cl-n"><b>${esc(l.name)}</b><small>${money(l.price)} each</small></div><div class="qty"><button data-q="-1" data-i="${i}" aria-label="Decrease">${ic('minus', 12)}</button><span>${l.qty}</span><button data-q="1" data-i="${i}" aria-label="Increase">${ic('plus', 12)}</button></div><b class="cl-t">${money(l.qty * l.price)}</b><button class="icon-btn sm" data-prm="${i}" aria-label="Remove">${ic('x', 13)}</button></div>`).join('') : emptyState('cart', 'Cart is empty', 'Tap an item to add it.')}</div>
+    <button class="btn sm block" data-custom>${ic('plus', 13)}Custom item</button>
+    <div class="paybox"><div class="pr"><span>Subtotal</span><b id="tSub">${money(t.sub)}</b></div><div class="pr"><span>Discount</span><span class="inp-wrap sm"><span class="pre">${cur()}</span><input class="inp sm" id="posDisc" type="number" min="0" step="0.01" value="${POS.discount || ''}" placeholder="0"></span></div><div class="pr tot"><span>Total</span><b id="tTot">${money(t.total)}</b></div>
+    <div class="seg full">${PAY_METHODS.slice(0, 4).map(m => `<button class="${POS.method === m ? 'on' : ''}" data-pm="${m}">${m}</button>`).join('')}</div>
+    <div class="pr"><span>Received</span><span class="inp-wrap sm"><span class="pre">${cur()}</span><input class="inp sm" id="posRec" type="number" min="0" step="0.01" value="${POS.received === null ? '' : POS.received}" placeholder="${t.total.toFixed(2)}"></span></div><div class="pr sub" id="tChg">${this.chg(t)}</div></div>
+    <button class="btn primary lg block" data-charge ${POS.cart.length ? '' : 'disabled'}>Charge ${money(t.total)}</button>`;
+  },
+  chg(t) { return t.due > 0.004 ? `<span>Balance on credit</span><b class="bad-t">${money(t.due)}</b>` : `<span>Change</span><b>${money(t.change)}</b>`; },
+  totals(keepRec) { const t = posTotals(); const s = id => $('#' + id, this.root); s('tSub').textContent = money(t.sub); s('tTot').textContent = money(t.total); s('tChg').innerHTML = this.chg(t); const b = $('[data-charge]', this.root); b.textContent = 'Charge ' + money(t.total); const r = s('posRec'); r.placeholder = t.total.toFixed(2); },
+  drawAll() { this.draw(); },
+  histCfg() {
+    return {
+      id: 'sales', csvName: 'sales', searchPh: 'Search sale or customer…', sort: 'ts', dir: 'desc', rows: () => DB.sales, search: s => `${s.code} ${custName(s.custId)} ${s.lines.map(l => l.name).join(' ')}`,
+      tabs: [{ k: 'all', l: 'All' }, { k: 'today', l: 'Today', fn: s => s.date === todayS() }, { k: 'void', l: 'Voided', fn: s => s.void }],
+      cols: [
+        { k: 'code', label: 'Sale', sort: s => s.code, render: s => `<span class="mono">${s.code}</span>` }, { k: 'ts', label: 'Date', sort: s => s.ts, render: s => fmtTs(s.ts), csv: s => s.date },
+        { k: 'cust', label: 'Customer', sort: s => custName(s.custId), render: s => esc(custName(s.custId)), csv: s => custName(s.custId) }, { k: 'items', label: 'Items', hide: 'md', render: s => `<span class="clip">${esc(s.lines.map(l => l.name + (l.qty > 1 ? ' ×' + l.qty : '')).join(', '))}</span>`, csv: s => s.lines.map(l => l.name + ' x' + l.qty).join('; ') },
+        { k: 'method', label: 'Method', hide: 'md', render: s => esc(s.method), sort: s => s.method }, { k: 'total', label: 'Total', align: 'right', sort: s => (invOf(s.invoiceId) || {}).amount || 0, render: s => money((invOf(s.invoiceId) || {}).amount), csv: s => (invOf(s.invoiceId) || {}).amount },
+        { k: 'status', label: 'Status', render: s => s.void ? pill('Voided', 'grey') : invPill(invOf(s.invoiceId)), csv: s => s.void ? 'void' : invStatus(invOf(s.invoiceId)) }
+      ],
+      onRow: id => { const s = byId(DB.sales, id); const i = invOf(s.invoiceId); i && openInvoice(i.id); }, emptyIcon: 'receipt', emptyTitle: 'No sales yet', emptyMsg: 'Completed POS sales will show up here.'
+    };
+  },
+  refresh() { if (POS.tab === 'hist') this.c && this.c.redraw(); else { this.drawGrid(); } },
+  onArg() { }
+};
