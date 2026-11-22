@@ -29,3 +29,21 @@ Multi-page public site for the demo shop (Dhanmondi Mobile Care) on the same Ben
 
 JS: `layout.js` (shared header/footer/nav/loops/boot), `shop.js` (catalog, product, bag, checkout), `account.js` (customer accounts + pages), `assistant.js` (conversational booking), `bridge.js` (writes real jobs into Benchly), `home.js`. CSS: `site.css` + `pages.css` (v2 system: mesh gradients, rhythm, pages).
 Customer accounts are separate from staff users (`site:accounts`, hashed passwords) and link to repairs by mobile number.
+
+
+## Owner portal ⇄ customer website contract
+
+`js/shopcfg.js` is loaded by **both** apps and is the single source of truth. The website hardcodes nothing the owner can change.
+
+| Owner edits in the portal | Website shows / does |
+|---|---|
+| **Settings → Services & prices**: name, time, warranty days, original-part price per phone tier, compatible-part %, on/off website | Catalogue, repair pages, checkout, assistant quotes, "from ৳X to ৳Y", "up to N-day warranty". Counter intake (New Repair → Service) prefills the same price. |
+| **Settings → Website**: courier pickup fee, opening hours per weekday, "since" year | Pickup fee in checkout/assistant/job, Visit hours + open/closed state, bookable slots, footer |
+| **Settings → Branches**: public name, phone, address, landmark | Visit cards, footer, header call link, drop-off options, receipts |
+| **Jobs → Send quote** (status *Awaiting approval*) | Tracking page + account show the quote with **Approve / Decline**; answer moves the job to Repairing or cancels it free of charge |
+| **Deliver** | Warranty defaults to the job's service warranty (the one the website promised) |
+| **Reviews** page: hide/show | Ratings everywhere (home, catalogue, repair pages) are computed from customer reviews; hidden reviews are excluded |
+
+Website → portal: bookings create jobs (with `job.online`: slot, handoff, address, promised part grade), every job gets a sealed-bag tag (`#A-xxxx`) shown on the slip and tracking page, customers approve/decline quotes and rate collected repairs. The portal shows live toasts for each.
+
+Guard rail: an online job whose total rises above the booked price can't move to Waiting parts / Repairing / Ready until a quote is approved (or staff record the approval).

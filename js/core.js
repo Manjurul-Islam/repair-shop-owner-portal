@@ -66,10 +66,10 @@ async function hashPw(pw, salt) {
 
 /* ---------- constants ---------- */
 const JOB_ST = {
-  received: { l: 'Received', tone: 'blue' }, diagnosing: { l: 'Diagnosing', tone: 'blue' }, waiting_parts: { l: 'Waiting for parts', tone: 'amber' },
+  received: { l: 'Received', tone: 'blue' }, diagnosing: { l: 'Diagnosing', tone: 'blue' }, quote: { l: 'Awaiting approval', tone: 'amber' }, waiting_parts: { l: 'Waiting for parts', tone: 'amber' },
   repairing: { l: 'Repairing', tone: 'blue' }, ready: { l: 'Ready for pickup', tone: 'green' }, delivered: { l: 'Delivered', tone: 'grey' }, cancelled: { l: 'Cancelled', tone: 'red' }
 };
-const JOB_FLOW = ['received', 'diagnosing', 'waiting_parts', 'repairing', 'ready', 'delivered'];
+const JOB_FLOW = ['received', 'diagnosing', 'quote', 'waiting_parts', 'repairing', 'ready', 'delivered'];
 const PRIORITY = { normal: { l: 'Normal', tone: 'grey' }, high: { l: 'High', tone: 'amber' }, urgent: { l: 'Urgent', tone: 'red' } };
 const EXP_CATS = ['Rent', 'Salaries', 'Utilities', 'Internet', 'Marketing', 'Tools & equipment', 'Transport', 'Other'];
 const PAY_METHODS = ['Cash', 'bKash', 'Nagad', 'Card', 'Bank transfer'];
@@ -91,6 +91,7 @@ const NAV = [
   { k: 'invoices', l: 'Invoices', i: 'file', r: ['owner', 'manager', 'cashier'] },
   { k: 'expenses', l: 'Expenses', i: 'wallet', r: ['owner', 'manager'] },
   { k: 'warranty', l: 'Warranty', i: 'shield', r: ['owner', 'manager', 'technician', 'cashier'] },
+  { k: 'reviews', l: 'Reviews', i: 'star', r: ['owner', 'manager'] },
   { k: 'staff', l: 'Staff', i: 'users', r: ['owner', 'manager'] },
   { k: 'settings', l: 'Settings', i: 'sliders', r: ['owner', 'manager', 'technician', 'cashier'] },
 ];

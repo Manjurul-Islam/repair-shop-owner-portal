@@ -10,7 +10,7 @@ function startSession(u, remember = true) {
   (remember ? localStorage : sessionStorage).setItem(SESS, JSON.stringify({ uid: u.id, at: Date.now() }));
   u.lastLogin = Date.now(); u.failed = 0; u.lockUntil = 0; saveUser(u); loadWorkspace(u);
 }
-function loadWorkspace(u) { USER = u; DB = LS.get('qf:ws:' + u.wsId, null); if (!DB) { DB = newDB('My shop'); DB.id = u.wsId; saveNow(); } }
+function loadWorkspace(u) { USER = u; DB = LS.get('qf:ws:' + u.wsId, null); if (!DB) { DB = newDB('My shop'); DB.id = u.wsId; saveNow(); } if (ensureShopConfig(DB)) saveNow(); }
 function logout(msg) {
   saveNow(); localStorage.removeItem(SESS); sessionStorage.removeItem(SESS); USER = null; DB = null; closeMenu(); [...STACK].forEach(h => h.close(true));
   Shell.teardown && Shell.teardown(); location.hash = '#/login'; if (msg) setTimeout(() => toast(msg), 200);

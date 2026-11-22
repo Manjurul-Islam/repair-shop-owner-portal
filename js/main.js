@@ -20,8 +20,15 @@ window.addEventListener('storage', e => {
   if (!USER || !DB || e.key !== 'qf:ws:' + DB.id || !e.newValue) return;
   let next; try { next = JSON.parse(e.newValue); } catch (x) { return; }
   const known = new Set(DB.jobs.map(j => j.id)); const fresh = next.jobs.filter(j => !known.has(j.id) && j.online);
-  DB = next; const cur = Shell.cur; Shell.cur = null; if (cur) Shell.open(cur);
+  const was = Object.fromEntries(DB.jobs.map(j => [j.id, j.status])); const fbKnown = new Set((DB.feedback || []).map(f => f.id));
+  const answered = next.jobs.filter(j => was[j.id] === 'quote' && j.status !== 'quote' && j.quote && j.quote.via === 'website');
+  const moved = next.jobs.filter(j => j.online && was[j.id] && was[j.id] !== j.status && j.status === 'cancelled' && !answered.includes(j));
+  const reviews = (next.feedback || []).filter(f => !fbKnown.has(f.id));
+  DB = next; ensureShopConfig(DB); const cur = Shell.cur; Shell.cur = null; if (cur) Shell.open(cur); DRAWER && DRAWER.refresh();
   fresh.forEach(j => toast(`New online booking <b>${esc(j.code)}</b> — ${esc(j.brand)} ${esc(j.model)}`));
+  answered.forEach(j => toast(`<b>${esc(j.code)}</b> — customer ${j.quote.state === 'approved' ? 'approved' : 'declined'} the ${money(j.quote.amount)} quote online`, { tone: j.quote.state === 'approved' ? undefined : 'err' }));
+  moved.forEach(j => toast(`<b>${esc(j.code)}</b> was cancelled by the customer online`, { tone: 'err' }));
+  reviews.forEach(f => toast(`New ${f.rating}★ review on <b>${esc(f.code)}</b>`));
 });
 window.addEventListener('error', e => console.error('[Benchly]', e.message, e.filename, e.lineno));
 window.addEventListener('unhandledrejection', e => console.error('[Benchly] rejection', e.reason));

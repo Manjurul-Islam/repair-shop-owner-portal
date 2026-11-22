@@ -1,6 +1,6 @@
 'use strict';
 const PAGES = {};
-const NAV_GROUPS = [['', ['dashboard']], ['Operations', ['jobs', 'customers', 'warranty']], ['Stock', ['inventory', 'purchases', 'suppliers']], ['Money', ['sales', 'invoices', 'expenses']], ['Workspace', ['staff', 'settings']]];
+const NAV_GROUPS = [['', ['dashboard']], ['Operations', ['jobs', 'customers', 'warranty', 'reviews']], ['Stock', ['inventory', 'purchases', 'suppliers']], ['Money', ['sales', 'invoices', 'expenses']], ['Workspace', ['staff', 'settings']]];
 const go = p => { location.hash = '#/' + p; };
 const quietHash = p => history.replaceState(null, '', '#/' + p);
 const pageHeader = (title, sub, actions = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="ph-a">${actions}</div></div>`;

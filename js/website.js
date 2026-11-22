@@ -1,0 +1,150 @@
+'use strict';
+/* =============================================================================
+   Owner portal ⇄ customer website: everything the owner controls about the
+   public site (services & prices, warranty, hours, branches, pickup fee),
+   online bookings, customer quote approval and customer reviews.
+   Data contract lives in js/shopcfg.js (shared with site/).
+   ============================================================================= */
+const stars = r => `<span class="stars-t" aria-label="${r} out of 5">${'★'.repeat(r)}<i>${'★'.repeat(5 - r)}</i></span>`;
+const svcOpts = () => [['', 'Other / not sure yet'], ...DB.settings.services.map(s => [s.id, s.name + (s.web ? '' : ' (hidden on website)')])];
+const slotText = s => s ? `${fmtDate(s.date)} · ${s.time}` : '—';
+
+/* ---------- counter intake: same price the website shows ---------- */
+function bindSvcPrice(f) {
+  const E = f.elements, gw = $('[data-f=grade]', f), hint = $('[data-f=estimate] .hint', f);
+  const upd = fromSvc => {
+    const s = svcCfg(E.svc.value); gw.style.display = s && s.graded ? '' : 'none';
+    if (!s) { hint.textContent = 'Labor / service charge. Parts are added later.'; return; }
+    const tier = tierOf(E.brand.value, E.model.value), p = priceFor(s, tier, E.grade.value);
+    hint.innerHTML = `Website price for ${esc(E.model.value || 'this phone')}: <b>${money(p)}</b> · ${TIER_NAMES[tier - 1]} tier · ${s.warranty ? s.warranty + '-day warranty' : 'no warranty'}`;
+    if (fromSvc || !E.estimate.value) E.estimate.value = p || '';
+    if (fromSvc && !E.issue.value.trim()) E.issue.value = s.name;
+  };
+  E.svc.addEventListener('change', () => upd(true)); E.grade.addEventListener('change', () => upd(true));
+  ['brand', 'model'].forEach(n => E[n].addEventListener('change', () => E.svc.value && upd(true)));
+  upd(false);
+}
+function warrantySource(j) {
+  const s = jobSvcIds(j).map(id => svcCfg(id)).filter(x => x && x.id !== 'diag');
+  return s.length ? `From ${s.map(x => `${esc(x.name)} (${x.warranty} days)`).join(', ')} — as promised on the website.` : `Shop default. Link a service under Edit to use its warranty.`;
+}
+
+/* ---------- quote approval ---------- */
+const needsApproval = j => !!j.online && !(j.quote && j.quote.state === 'approved') && jobTotals(j).total > (+j.estimate || 0) + 0.5;
+function openSendQuote(j) {
+  const t = jobTotals(j);
+  if (!(t.total > 0)) { toast('Add labor or parts first — the quote is the job total.', { tone: 'err' }); openCharges(j); return; }
+  formModal({
+    title: `Send quote · ${j.code}`, sub: `${esc(j.brand)} ${esc(j.model)} · ${esc(custName(j.custId))}`, size: 'md', submit: 'Send for approval', values: { note: (j.quote && j.quote.note) || '' },
+    fields: [
+      { type: 'html', html: `<div class="sumbox"><div><span>Parts</span><b>${money(t.partsT)}</b></div><div><span>Labor</span><b>${money(t.labor)}</b></div>${t.discount ? `<div><span>Discount</span><b>−${money(t.discount)}</b></div>` : ''}<div class="tot"><span>Quote total</span><b>${money(t.total)}</b></div>${j.online ? `<div><span>Booked online at</span><b>${money(j.estimate)}</b></div>` : ''}</div>` },
+      { name: 'note', label: 'What we found', type: 'textarea', span: 2, rows: 3, ph: 'e.g. Display and the charging flex are damaged. Both need replacing.', hint: 'Shown to the customer next to Approve / Decline on their tracking page and account.' }],
+    onSubmit: v => { sendQuote(j, v.note); changed(); toast(`Quote sent — ${j.code} is waiting for the customer`); }
+  });
+}
+async function quoteAnswer(j, yes) {
+  if (!yes && !await confirmDialog({ title: 'Customer declined?', msg: `${j.code} will be cancelled with no charge and any parts go back to stock. The customer collects the phone as it is.`, confirm: 'Record decline', danger: true })) return;
+  const er = answerQuote(j, yes, 'recorded by ' + (USER ? USER.name : 'staff')); if (er) return toast(er, { tone: 'err' });
+  changed(); toast(yes ? `${j.code} approved — repair can start` : `${j.code} cancelled — customer declined`);
+}
+function jobQuoteHtml(j) {
+  const q = j.quote; if (!q) return '';
+  if (q.state === 'pending') return `<div class="banner amber q-ban">${ic('clock', 15)}<span><b>Waiting for approval of ${money(q.amount)}</b><small>Sent ${ago(q.sentAt)}. The customer can approve on the website, or record their answer here.</small></span></div>`;
+  return `<div class="q-line ${q.state}">${ic(q.state === 'approved' ? 'check' : 'x', 13)}Quote ${money(q.amount)} ${q.state} · ${esc(q.via)} · ${fmtTs(q.at)}</div>`;
+}
+
+/* ---------- drawer: website booking + review ---------- */
+function jobWebHtml(j) {
+  const o = j.online; if (!o) return '';
+  const br = branchInfo(j.branch);
+  const items = (o.items || []).map(it => { const s = svcCfg(it.id); return s ? `${esc(s.name)}${s.graded && it.q && it.q !== 'tbd' ? ` · ${it.q === 'original' ? 'Original' : 'Premium compatible'}` : ''}` : ''; }).filter(Boolean).join('<br>');
+  const t = jobTotals(j), over = needsApproval(j);
+  return `<section class="dsec web-sec"><div class="dsec-h">Website booking <span class="mini-tag web">${o.source === 'assistant' ? 'Assistant' : 'Checkout'}</span></div>
+    ${kvList([['Appointment', slotText(o.slot)], [o.handoff === 'pickup' ? 'Courier pickup' : 'Drop-off', o.handoff === 'pickup' ? esc(o.address) + ` <span class="muted">· ${money(DB.settings.web.pickupFee)} fee</span>` : esc(br.label) + (br.addr ? ` <span class="muted">· ${esc(br.addr)}</span>` : '')], ['Promised', items || '—'], ['Booked price', `${money(j.estimate)}${over ? ` <span class="bad-t">· now ${money(t.total)} — needs approval</span>` : ''}`], ['Pays with', esc(o.pay || 'At collection')], ['Account', o.accountId ? 'Signed-in customer' : 'Guest'], ['Booked', fmtTs(o.bookedAt)]])}
+    ${over && j.status !== 'quote' ? `<button class="btn sm" data-a="q-send">${ic('arrow', 13)}Send quote for approval</button>` : ''}</section>`;
+}
+function jobReviewHtml(j) {
+  const f = (DB.feedback || []).find(x => x.jobId === j.id); if (!f) return '';
+  return `<section class="dsec"><div class="dsec-h">Customer review <button class="lnk" data-a="fb-hide">${f.hidden ? 'Show on website' : 'Hide from website'}</button></div><div class="rv-one ${f.hidden ? 'off' : ''}">${stars(f.rating)}<p>${f.text ? '“' + esc(f.text) + '”' : '<span class="muted">No comment</span>'}</p><small>${fmtTs(f.at)} · via ${esc(f.via)}${f.hidden ? ' · hidden' : ''}</small></div></section>`;
+}
+
+/* ---------- Reviews page ---------- */
+PAGES.reviews = {
+  cfg() {
+    return {
+      id: 'reviews', csvName: 'reviews', searchPh: 'Search customer, job, comment…', sort: 'at', dir: 'desc', rows: () => DB.feedback, search: f => `${f.name} ${f.code} ${f.text} ${f.model}`,
+      tabs: [{ k: 'all', l: 'All' }, { k: 'live', l: 'On website', fn: f => !f.hidden }, { k: 'hidden', l: 'Hidden', fn: f => f.hidden }, { k: 'low', l: '3★ or lower', fn: f => f.rating <= 3 }],
+      filters: [{ k: 'svc', l: 'All services', opts: () => DB.settings.services.map(s => [s.id, s.name]), fn: (f, v) => (f.svcIds || []).includes(v) }],
+      cols: [
+        { k: 'at', label: 'Date', sort: f => f.at, render: f => fmtShort(iso(f.at)), csv: f => iso(f.at) },
+        { k: 'name', label: 'Customer & job', sort: f => f.name, render: f => `<div class="ident">${avatar(f.name, 30)}<div><b>${esc(f.name)}</b><small>${esc(f.code)} · ${esc(f.model)}</small></div></div>`, csv: f => f.name + ' / ' + f.code },
+        { k: 'rating', label: 'Rating', sort: f => f.rating, render: f => stars(f.rating), csv: f => f.rating },
+        { k: 'text', label: 'Comment', hide: 'md', render: f => f.text ? `<span class="clip">${esc(f.text)}</span>` : '<span class="muted">—</span>', csv: f => f.text },
+        { k: 'svc', label: 'Service', hide: 'lg', render: f => esc((f.svcIds || []).map(id => (svcCfg(id) || {}).name).filter(Boolean).join(', ') || '—') },
+        { k: 'st', label: 'Website', sort: f => f.hidden ? 1 : 0, render: f => f.hidden ? pill('Hidden', 'grey') : pill('Shown', 'green'), csv: f => f.hidden ? 'hidden' : 'shown' }
+      ],
+      onRow: id => { const f = byId(DB.feedback, id); const j = f && jobOf(f.jobId); if (j) go('jobs/' + j.code); },
+      menu: f => [{ l: 'Open job', i: 'eye', fn: () => { const j = jobOf(f.jobId); j && go('jobs/' + j.code); } }, { l: f.hidden ? 'Show on website' : 'Hide from website', i: f.hidden ? 'eye' : 'eyeoff', fn: () => { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Hidden from the website' : 'Shown on the website'); } }],
+      emptyIcon: 'star', emptyTitle: 'No reviews yet', emptyMsg: 'Customers can rate a repair from their tracking page or account once it’s collected.'
+    };
+  },
+  summary() {
+    const all = ratingOf(), svcs = DB.settings.services.filter(s => s.web && s.id !== 'diag');
+    return `<div class="rv-sum"><section class="card pad rv-score"><small>Shown on your website</small><b>${all.n ? all.avg.toFixed(1) : '—'}</b>${all.n ? stars(Math.round(all.avg)) : ''}<p>${all.n} review${all.n === 1 ? '' : 's'} · ${(DB.feedback || []).filter(f => f.hidden).length} hidden</p><ul>${all.dist.map((p, i) => `<li><span>${5 - i}</span><i><em style="width:${p}%"></em></i><small>${p}%</small></li>`).join('')}</ul></section>
+      <section class="card pad rv-svc"><div class="card-h0"><b>By service</b><small>Each repair page on the website shows its own rating</small></div><table class="mini-t"><tbody>${svcs.map(s => { const r = ratingOf(s.id); return `<tr><td>${esc(s.name)}</td><td class="r">${r.n ? `<b>${r.avg.toFixed(1)}</b> ★` : '<span class="muted">No reviews yet</span>'}</td><td class="r muted">${r.n || ''}</td></tr>`; }).join('')}</tbody></table></section></div>`;
+  },
+  render() { return `${pageHeader('Reviews', 'Ratings customers leave after collecting a repair. These are the exact numbers your website shows.', `<a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 15)}View website</a>`)}<div id="rvSum"></div><div id="rvView"></div>`; },
+  mount(root) { this.root = root; $('#rvSum', root).innerHTML = this.summary(); this.c = this.cfg(); $('#rvView', root).innerHTML = listHtml(this.c); listMount(this.c); },
+  refresh() { if (!this.root) return; $('#rvSum', this.root).innerHTML = this.summary(); this.c.redraw(); }, onArg() { }
+};
+
+/* ---------- Settings: Services & prices ---------- */
+function servicesPanel() {
+  const S = DB.settings, row = (s, i) => `<tr data-svc="${i}"><td><input class="inp sm" name="name" value="${esc(s.name)}" aria-label="Service name"><input type="hidden" name="id" value="${esc(s.id)}"></td><td><input class="inp sm w-s" name="time" value="${esc(s.time)}" aria-label="Repair time"></td><td><input class="inp sm w-n" type="number" min="0" step="1" name="warranty" value="${s.warranty}" aria-label="Warranty days"></td>${[0, 1, 2, 3].map(t => `<td><input class="inp sm w-p" type="number" min="0" step="50" name="p${t}" value="${s.price[t]}" aria-label="${TIER_NAMES[t]} price"></td>`).join('')}<td class="c"><input type="checkbox" name="graded" ${s.graded ? 'checked' : ''} aria-label="Offers compatible part"></td><td class="c"><input type="checkbox" name="web" ${s.web ? 'checked' : ''} aria-label="Show on website"></td><td>${SVC_DEFAULTS.some(d => d.id === s.id) ? '' : `<button type="button" class="icon-btn sm" data-svcdel="${i}" aria-label="Remove service">${ic('trash', 14)}</button>`}</td></tr>`;
+  return `<section class="card pad"><h3>Services & prices</h3><p class="muted-p">The website’s catalogue, repair pages, checkout, assistant quotes and your counter intake all use this table. Prices are for the <b>original part</b> by phone tier; the compatible part is priced at the percentage below.</p>
+    <form id="fSvc" novalidate><div class="tbl-wrap"><table class="tbl svc-t"><thead><tr><th>Service</th><th>Time</th><th>Warranty (days)</th>${TIER_NAMES.map((n, t) => `<th title="${esc(tierModels(t + 1))}">${n}<small>${esc(tierModels(t + 1).split(', ').slice(0, 2).join(', '))}…</small></th>`).join('')}<th class="c">Compatible part</th><th class="c">On website</th><th></th></tr></thead><tbody>${S.services.map(row).join('')}</tbody></table></div>
+    <div class="svc-foot"><button type="button" class="btn sm" data-svcadd>${ic('plus', 14)}Add service</button><label class="inl-f">Compatible part price<input class="inp sm w-n" type="number" min="30" max="100" step="1" name="compatPct" value="${S.web.compatPct}">% of the original price</label><span class="grow"></span><button class="btn primary" type="submit">Save prices</button></div></form></section>`;
+}
+function bindServices(root, redraw) {
+  const f = $('#fSvc', root); if (!f) return;
+  const collect = () => $$('tr[data-svc]', f).map(tr => { const q = n => tr.querySelector(`[name=${n}]`); const old = svcCfg(q('id').value) || {}; return { ...old, id: q('id').value, name: q('name').value.trim(), time: q('time').value.trim() || '1 hour', warranty: Math.max(0, Math.round(+q('warranty').value || 0)), price: [0, 1, 2, 3].map(t => Math.max(0, Math.round(+q('p' + t).value || 0))), graded: q('graded').checked, web: q('web').checked, days: old.days || 1, icon: old.icon || 'wrench' }; });
+  f.addEventListener('click', e => {
+    if (e.target.closest('[data-svcadd]')) { DB.settings.services = collect(); DB.settings.services.push({ id: 'svc' + Date.now().toString(36), name: 'New service', icon: 'wrench', time: '1 hour', days: 1, warranty: 30, price: [500, 700, 900, 1200], graded: false, web: false }); redraw(); setTimeout(() => { const i = $$('#fSvc tr[data-svc] [name=name]', root).pop(); i && (i.focus(), i.select()); }); }
+    const d = e.target.closest('[data-svcdel]'); if (d) { const list = collect(); const s = list[+d.dataset.svcdel]; if (DB.jobs.some(j => jobSvcIds(j).includes(s.id))) return toast('This service is used by jobs — untick “On website” instead.', { tone: 'err' }); list.splice(+d.dataset.svcdel, 1); DB.settings.services = list; changed(); redraw(); toast('Service removed'); }
+  });
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const list = collect(); const bad = list.find(s => !s.name); if (bad) return toast('Every service needs a name', { tone: 'err' });
+    const pct = Math.round(+f.compatPct.value); if (!(pct >= 30 && pct <= 100)) return toast('Compatible price must be 30–100% of original', { tone: 'err' });
+    DB.settings.services = list; DB.settings.web.compatPct = pct; logAct('Updated services & prices', 'settings'); changed(); toast('Prices saved — the website now shows them');
+  });
+}
+
+/* ---------- Settings: Website ---------- */
+function websitePanel() {
+  const W = DB.settings.web;
+  return `<section class="card pad"><h3>Customer website</h3><p class="muted-p">Your booking site reads everything from this workspace — bookings land in Jobs, customers approve quotes and leave reviews there.</p><div class="btn-row"><a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 15)}Open website</a><a class="btn" href="site/repairs.html" target="_blank" rel="noopener">${ic('tag', 15)}Price list</a></div></section>
+    <section class="card pad"><h3>Booking rules</h3><p class="muted-p">Used in checkout, the assistant and the job a booking creates.</p><form id="fWeb" class="fgrid inline-f" novalidate>
+      ${fieldHtml({ name: 'pickupFee', label: 'Courier pickup fee', type: 'number', min: 0, step: '10', prefix: cur(), hint: 'Added to the job when a customer chooses pickup.' }, W)}${fieldHtml({ name: 'since', label: 'In business since (year)', ph: 'e.g. 2016', hint: 'Shown in the website footer. Leave blank to hide.' }, W)}
+      <div class="fsec span2">Opening hours</div><div class="span2 hours-g">${WEEK_ORDER.map(d => { const h = W.week[d]; return `<div class="hr-row" data-day="${d}"><b>${DAY_L[d]}</b><label class="check"><input type="checkbox" name="open${d}" ${h ? 'checked' : ''}><span>Open</span></label><input class="inp sm" type="time" name="from${d}" value="${h ? h[0] : '10:00'}" ${h ? '' : 'disabled'} aria-label="${DAY_L[d]} opens"><span class="muted">to</span><input class="inp sm" type="time" name="to${d}" value="${h ? h[1] : '21:00'}" ${h ? '' : 'disabled'} aria-label="${DAY_L[d]} closes"></div>`; }).join('')}</div>
+      <div class="span2 hint">Website shows: ${hoursRows(W.week).map(r => `<b>${r[0]}</b> ${r[1]}`).join(' · ')}. Booking slots follow these hours.</div>
+      <div class="span2 f-actions"><button class="btn primary" type="submit">Save website settings</button></div></form></section>`;
+}
+function bindWebsite(root, redraw) {
+  const f = $('#fWeb', root); if (!f) return;
+  f.addEventListener('change', e => { const m = /^open(\d)$/.exec(e.target.name || ''); if (m) ['from', 'to'].forEach(k => f.elements[k + m[1]].disabled = !e.target.checked); });
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const week = [0, 1, 2, 3, 4, 5, 6].map(d => f.elements['open' + d].checked ? [f.elements['from' + d].value, f.elements['to' + d].value] : null);
+    const bad = week.findIndex(h => h && !(h[0] && h[1] && h[0] < h[1])); if (bad >= 0) return toast(`${DAY_L[bad]}: closing time must be after opening`, { tone: 'err' });
+    if (!week.some(Boolean)) return toast('Open at least one day', { tone: 'err' });
+    const since = f.elements.since.value.trim(); if (since && !/^(19|20)\d\d$/.test(since)) return setErr(f, 'since', 'Enter a year like 2016');
+    Object.assign(DB.settings.web, { pickupFee: Math.max(0, +f.elements.pickupFee.value || 0), since, week }); logAct('Updated website settings', 'settings'); changed(); redraw(); toast('Website settings saved');
+  });
+}
+/* branch contact details shown on the website */
+function branchInfoHtml(name) {
+  const b = branchInfo(name);
+  return `<div class="br-info" data-bi="${esc(name)}">${[['label', 'Public name', 'e.g. Elephant Road'], ['phone', 'Phone', '01XXXXXXXXX'], ['addr', 'Address', 'Street, area, city'], ['near', 'Landmark', 'Opposite …']].map(([k, l, ph]) => `<label><span>${l}</span><input class="inp sm" name="${k}" value="${esc(b[k] || '')}" placeholder="${ph}"></label>`).join('')}</div>`;
+}
+function bindBranchInfo(root) {
+  $$('[data-bi] input', root).forEach(i => i.addEventListener('change', () => { const name = i.closest('[data-bi]').dataset.bi; DB.settings.branchInfo[name] = { ...branchInfo(name), [i.name]: i.value.trim() }; if (i.name === 'phone' && name === DB.settings.branches[0] && i.value.trim()) DB.settings.phone = i.value.trim(); changed(); toast('Branch details saved'); }));
+}
