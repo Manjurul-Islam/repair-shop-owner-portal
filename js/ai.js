@@ -291,6 +291,9 @@ function aiReview(f) {
       <label class="ai-lbl">Reply<textarea class="inp ai-text" rows="4"></textarea></label><div class="ai-call" hidden><label class="ai-lbl">Call-back note for staff<textarea class="inp ai-call-t" rows="3"></textarea></label></div></div>`,
     actions: [{ label: 'Copy Reply', kind: '' }, { label: 'Regenerate', kind: 'ghost' }, { label: 'Save Reply', kind: 'primary' }] });
   const ta = h.q('.ai-text'), call = h.q('.ai-call'), ct = h.q('.ai-call-t');
+  { const ft = h.q('.modal-f'), cp = h.q('[data-act="0"]'), rg = h.q('[data-act="1"]'), sv = h.q('[data-act="2"]');
+    ft.classList.add('split'); rg.className = 'btn tint'; rg.innerHTML = `${ic('refresh', 18)}Regenerate`; cp.innerHTML = `${ic('copy', 18)}Copy Reply`; sv.innerHTML = `${ic('check', 18)}Save Reply`;
+    const g = document.createElement('div'); g.className = 'modal-f-g'; g.append(cp, sv); ft.replaceChildren(rg, g); }
   const gen = async () => { ta.value = ''; ta.placeholder = 'Writing…'; const r = await AI.run('review', { name: aiFirst(f.name), rating: f.rating, text: f.text, device: f.model, code: f.code }, { ctx: { lang }, offline: () => aiReviewOffline(f, lang) }); const o = r.result || aiReviewOffline(f, lang), fb = aiReviewOffline(f, lang); ta.value = o.reply || fb.reply; ta.placeholder = ''; const note = o.callNote || fb.callNote; call.hidden = !note; ct.value = note || ''; h.q('.ai-badge-slot').innerHTML = aiBadge() + (r.note ? `<small class="ai-note">${esc(r.note)}</small>` : ''); };
   if (f.reply) { ta.value = f.reply; const fb = aiReviewOffline(f, lang); call.hidden = !fb.callNote; ct.value = f.callNote || fb.callNote || ''; } else gen();
   h.el.addEventListener('click', e => { const b = e.target.closest('.seg button'); if (!b) return; $$('button', b.closest('.seg')).forEach(x => x.classList.toggle('on', x === b)); lang = b.dataset.v; gen(); });

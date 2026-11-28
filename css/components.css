@@ -83,14 +83,14 @@
 /* ---------------- Inputs & selects ---------------- */
 .inp{height:40px;border-radius:10px!important;font-size:14px!important;padding-left:12px;padding-right:12px}
 textarea.inp{height:auto}
-select.inp{padding-right:34px!important}
+select.inp{padding-right:36px!important}
 .inp.sm{height:32px!important;min-height:32px;border-radius:8px!important;font-size:13px!important;padding-left:10px;padding-right:10px}
 select.inp.sm{padding-right:30px!important}
 .inp-wrap .pre+.inp,.inp-wrap .inp{padding-left:28px}
 /* toolbars: every control in one row shares one height (md) */
 .lv-bar .search,.lv-bar .inp,.lv-bar .inp.sm,.lv-bar .btn,.lv-bar .btn.sm,.lv-bar .seg{height:40px!important;min-height:40px!important}
 .lv-bar .inp.sm{font-size:14px!important;border-radius:10px!important;padding-left:12px}
-.lv-bar select.inp.sm{padding-right:34px!important}
+.lv-bar select.inp.sm{padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important}
 .lv-bar .btn.sm{padding:0 16px!important;gap:8px!important;border-radius:10px!important;font-size:14px!important}
 .lv-bar .btn.sm .ic{width:18px!important;height:18px!important}
 
@@ -348,3 +348,55 @@ textarea.inp.sm{height:auto!important}
 @media (max-width:480px){.qc-tabs{display:flex!important;margin:0 16px 16px!important;max-width:none}.qc-tabs button,.qc-tabs button:first-child{flex:1;justify-content:center;padding:0 4px!important}}
 @media (max-width:640px){.qc-list{border-top:1px solid #E8EBF0}}
 @media (max-width:359px){.qc-tabs{padding:3px}.qc-tabs button,.qc-tabs button:first-child{padding:0 2px!important;gap:4px;font-size:12.5px}.qc-n{min-width:16px;padding:0 4px}}
+
+/* ===== Dropdowns: width follows the option text; same padding and text-to-chevron gap everywhere ===== */
+select.inp{width:auto!important;min-width:0!important;max-width:100%;field-sizing:content;padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important;background-size:16px 16px!important;background-repeat:no-repeat!important;text-overflow:ellipsis}
+select.inp:not([style*=height]){height:var(--k-h-md,40px)}
+select.inp.sm{padding-left:10px!important;padding-right:32px!important;background-position:right 10px center!important}
+.lv-bar select.inp,.dc-bar select.inp,.overview-toolbar select.inp{padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important}
+.lv-bar .lv-f{flex:0 0 auto!important}
+/* ===== Avatars: initials always centred in the circle ===== */
+.avatar{display:inline-grid!important;place-items:center!important;place-content:center!important;flex-direction:row!important;padding:0!important;text-align:center!important;line-height:1!important;flex:none!important;box-sizing:border-box}
+/* ===== Modal footer split: secondary tool left, main actions grouped right ===== */
+.modal-f.split{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.modal-f-g{display:flex;align-items:center;gap:8px;margin-left:auto}
+.btn.tint{background:#EEF3FD!important;border-color:#EEF3FD!important;color:#1A4396!important}
+.btn.tint:hover{background:#E1EAFB!important;border-color:#E1EAFB!important}
+.btn.tint:active{background:#D3E0F8!important}
+.btn.tint .ic{color:#275FCE}
+@media (max-width:520px){.modal-f.split{flex-direction:column-reverse;align-items:stretch}.modal-f-g{margin:0;display:grid;grid-template-columns:1fr 1fr}.modal-f.split .btn{width:100%}}
+/* ===== Drawer stepper ===== */
+.stepper{display:flex!important;align-items:flex-start;gap:0!important;margin:0 0 20px!important;padding:16px 4px 14px!important;border:1px solid var(--line);border-radius:12px;background:#FAFBFC;counter-reset:none}
+.stepper .step{position:relative;flex:1 1 0;min-width:0;display:flex!important;flex-direction:column;align-items:center;gap:8px!important;padding:0 2px!important;border:0;border-radius:8px;background:none!important;font-size:12px!important;line-height:16px;font-weight:500;color:#667085!important;cursor:pointer;box-shadow:none!important}
+.stepper .step::before{content:"";position:absolute;top:11px;right:calc(50% + 16px);left:calc(-50% + 16px);height:2px;border-radius:2px;background:#E4E7EC}
+.stepper .step:first-child::before{display:none}
+.stepper .step.done::before,.stepper .step.cur::before{background:#275FCE}
+.stepper .step i{position:relative;z-index:1;width:24px!important;height:24px!important;border-radius:50%;display:grid!important;place-items:center;font-style:normal;font-size:12px!important;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;background:#fff!important;color:#667085!important;box-shadow:inset 0 0 0 1.5px #D0D5DD!important;transition:background .2s,box-shadow .2s,color .2s}
+.stepper .step i .ic{width:14px!important;height:14px!important}
+.stepper .step.done i{background:#275FCE!important;color:#fff!important;box-shadow:none!important}
+.stepper .step.cur i{background:#fff!important;color:#275FCE!important;box-shadow:inset 0 0 0 2px #275FCE,0 0 0 4px rgba(39,95,206,.16)!important}
+.stepper .step.done{color:#344054!important}
+.stepper .step.cur{color:#1A4396!important;font-weight:600}
+.stepper .step span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stepper .step:not(:disabled):hover i{box-shadow:inset 0 0 0 1.5px #98A2B3!important}
+.stepper .step.done:not(:disabled):hover i{background:#1F4FB0!important;box-shadow:none!important}
+.stepper .step.cur:not(:disabled):hover i{box-shadow:inset 0 0 0 2px #275FCE,0 0 0 4px rgba(39,95,206,.22)!important}
+.stepper .step:focus-visible{outline:none}
+.stepper .step:focus-visible i{box-shadow:0 0 0 2px #fff,0 0 0 4px #275FCE!important}
+.stepper .step:disabled{cursor:default;opacity:1}
+@media (max-width:480px){.stepper{padding:14px 0 12px!important}.stepper .step{font-size:11px!important}.stepper .step span{display:none}.stepper .step.cur span{display:block;position:absolute;top:32px;white-space:nowrap}.stepper{padding-bottom:30px!important}}
+.stepper{padding:16px 0 14px!important}.stepper .step{padding:0!important;letter-spacing:-.005em}.stepper .step span{overflow:visible;text-overflow:clip}
+@media (min-width:481px) and (max-width:560px){.stepper .step{font-size:11px!important}}
+@media (max-width:480px){.stepper{padding:14px 0 34px!important}.stepper .step.cur span{top:34px;left:50%;transform:translateX(-50%)}.stepper .step:first-child.cur span{left:0;transform:none}.stepper .step:last-child.cur span{left:auto;right:0;transform:none}}
+@media (max-width:420px){.cust-row{flex-wrap:wrap}.cust-row .cust-l{flex:1 1 100%}.cust-row .cbtns{flex:1 1 100%;display:grid!important;grid-template-columns:1fr 1fr}.cust-row .cbtns .btn{width:100%}}
+
+html body select.inp{width:auto!important;min-width:0!important;max-width:100%!important;flex:0 0 auto!important;field-sizing:content!important;padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important;background-size:16px 16px!important}
+html body select.inp.sm:not(.lv-f){padding-left:10px!important;padding-right:32px!important;background-position:right 10px center!important}
+html body .dc-bar select.inp{padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important}
+/* form fields keep the column width so they line up with the inputs above and below */
+html body .field select.inp,html body .ik-f select.inp,html body .modal .fgrid select.inp,html body form .f select.inp{width:100%!important;field-sizing:fixed!important}
+html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!important;background-position:right 12px center!important}
+.overview-select{min-width:0!important;align-items:flex-start!important}
+@media (max-width:767px){.overview-select{flex:0 1 auto!important}}
+.drawer label:has(>select.inp){align-items:flex-start}
+.drawer label>select.inp{align-self:flex-start}
