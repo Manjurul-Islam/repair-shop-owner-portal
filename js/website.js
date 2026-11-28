@@ -26,26 +26,26 @@ function bindSvcPrice(f) {
 }
 function warrantySource(j) {
   const s = jobSvcIds(j).map(id => svcCfg(id)).filter(x => x && x.id !== 'diag');
-  return s.length ? `From ${s.map(x => `${esc(x.name)} (${x.warranty} days)`).join(', ')} — as promised on the website.` : `Shop default. Link a service under Edit to use its warranty.`;
+  return s.length ? `From ${s.map(x => `${esc(x.name)} (${x.warranty} days)`).join(', ')}, as promised on the website.` : `Shop default. Link a service under Edit to use its warranty.`;
 }
 
 /* ---------- quote approval ---------- */
 const needsApproval = j => !!j.online && !(j.quote && j.quote.state === 'approved') && jobTotals(j).total > (+j.estimate || 0) + 0.5;
 function openSendQuote(j) {
   const t = jobTotals(j);
-  if (!(t.total > 0)) { toast('Add labor or parts first — the quote is the job total.', { tone: 'err' }); openCharges(j); return; }
+  if (!(t.total > 0)) { toast('Add labor or parts first. The quote is the job total.', { tone: 'err' }); openCharges(j); return; }
   formModal({
     title: `Send quote · ${j.code}`, sub: `${esc(j.brand)} ${esc(j.model)} · ${esc(custName(j.custId))}`, size: 'md', submit: 'Send for approval', values: { note: (j.quote && j.quote.note) || '' },
     fields: [
       { type: 'html', html: `<div class="sumbox"><div><span>Parts</span><b>${money(t.partsT)}</b></div><div><span>Labor</span><b>${money(t.labor)}</b></div>${t.discount ? `<div><span>Discount</span><b>−${money(t.discount)}</b></div>` : ''}<div class="tot"><span>Quote total</span><b>${money(t.total)}</b></div>${j.online ? `<div><span>Booked online at</span><b>${money(j.estimate)}</b></div>` : ''}</div>` },
       { name: 'note', label: 'What we found', type: 'textarea', span: 2, rows: 3, ph: 'e.g. Display and the charging flex are damaged. Both need replacing.', hint: 'Shown to the customer next to Approve / Decline on their tracking page and account.' }],
-    onSubmit: v => { sendQuote(j, v.note); changed(); toast(`Quote sent — ${j.code} is waiting for the customer`); }
+    onSubmit: v => { sendQuote(j, v.note); changed(); toast(`Quote sent. ${j.code} is waiting for the customer`); }
   });
 }
 async function quoteAnswer(j, yes) {
   if (!yes && !await confirmDialog({ title: 'Customer declined?', msg: `${j.code} will be cancelled with no charge and any parts go back to stock. The customer collects the phone as it is.`, confirm: 'Record decline', danger: true })) return;
   const er = answerQuote(j, yes, 'recorded by ' + (USER ? USER.name : 'staff')); if (er) return toast(er, { tone: 'err' });
-  changed(); toast(yes ? `${j.code} approved — repair can start` : `${j.code} cancelled — customer declined`);
+  changed(); toast(yes ? `${j.code} approved. Repair can start` : `${j.code} cancelled: customer declined`);
 }
 function jobQuoteHtml(j) {
   const q = j.quote; if (!q) return '';
@@ -60,7 +60,7 @@ function jobWebHtml(j) {
   const items = (o.items || []).map(it => { const s = svcCfg(it.id); return s ? `${esc(s.name)}${s.graded && it.q && it.q !== 'tbd' ? ` · ${it.q === 'original' ? 'Original' : 'Premium compatible'}` : ''}` : ''; }).filter(Boolean).join('<br>');
   const t = jobTotals(j), over = needsApproval(j);
   return `<section class="dsec web-sec"><div class="dsec-h">Website booking <span class="mini-tag web">${o.source === 'assistant' ? 'Assistant' : 'Checkout'}</span></div>
-    ${kvList([['Appointment', slotText(o.slot)], [o.handoff === 'pickup' ? 'Courier pickup' : 'Drop-off', o.handoff === 'pickup' ? esc(o.address) + ` <span class="muted">· ${money(DB.settings.web.pickupFee)} fee</span>` : esc(br.label) + (br.addr ? ` <span class="muted">· ${esc(br.addr)}</span>` : '')], ['Promised', items || '—'], ['Booked price', `${money(j.estimate)}${over ? ` <span class="bad-t">· now ${money(t.total)} — needs approval</span>` : ''}`], ['Pays with', esc(o.pay || 'At collection')], ['Account', o.accountId ? 'Signed-in customer' : 'Guest'], ['Booked', fmtTs(o.bookedAt)]])}
+    ${kvList([['Appointment', slotText(o.slot)], [o.handoff === 'pickup' ? 'Courier pickup' : 'Drop-off', o.handoff === 'pickup' ? esc(o.address) + ` <span class="muted">· ${money(DB.settings.web.pickupFee)} fee</span>` : esc(br.label) + (br.addr ? ` <span class="muted">· ${esc(br.addr)}</span>` : '')], ['Promised', items || '—'], ['Booked price', `${money(j.estimate)}${over ? ` <span class="bad-t">· now ${money(t.total)}, needs approval</span>` : ''}`], ['Pays with', esc(o.pay || 'At collection')], ['Account', o.accountId ? 'Signed-in customer' : 'Guest'], ['Booked', fmtTs(o.bookedAt)]])}
     ${over && j.status !== 'quote' ? `<button class="btn sm" data-a="q-send">${ic('arrow', 13)}Send quote for approval</button>` : ''}</section>`;
 }
 function jobReviewHtml(j) {
@@ -128,12 +128,12 @@ function bindServices(root, redraw) {
   const collect = () => $$('tr[data-svc]', f).map(tr => { const q = n => tr.querySelector(`[name=${n}]`); const old = svcCfg(q('id').value) || {}; return { ...old, id: q('id').value, name: q('name').value.trim(), time: q('time').value.trim() || '1 hour', warranty: Math.max(0, Math.round(+q('warranty').value || 0)), price: [0, 1, 2, 3].map(t => Math.max(0, Math.round(+q('p' + t).value || 0))), graded: q('graded').checked, web: q('web').checked, days: old.days || 1, icon: old.icon || 'wrench' }; });
   f.addEventListener('click', e => {
     if (e.target.closest('[data-svcadd]')) { DB.settings.services = collect(); DB.settings.services.push({ id: 'svc' + Date.now().toString(36), name: 'New service', icon: 'wrench', time: '1 hour', days: 1, warranty: 30, price: [500, 700, 900, 1200], graded: false, web: false }); redraw(); setTimeout(() => { const i = $$('#fSvc tr[data-svc] [name=name]', root).pop(); i && (i.focus(), i.select()); }); }
-    const d = e.target.closest('[data-svcdel]'); if (d) { const list = collect(); const s = list[+d.dataset.svcdel]; if (DB.jobs.some(j => jobSvcIds(j).includes(s.id))) return toast('This service is used by jobs — untick “On website” instead.', { tone: 'err' }); list.splice(+d.dataset.svcdel, 1); DB.settings.services = list; changed(); redraw(); toast('Service removed'); }
+    const d = e.target.closest('[data-svcdel]'); if (d) { const list = collect(); const s = list[+d.dataset.svcdel]; if (DB.jobs.some(j => jobSvcIds(j).includes(s.id))) return toast('This service is used by jobs. Untick “On website” instead.', { tone: 'err' }); list.splice(+d.dataset.svcdel, 1); DB.settings.services = list; changed(); redraw(); toast('Service removed'); }
   });
   f.addEventListener('submit', e => {
     e.preventDefault(); const list = collect(); const bad = list.find(s => !s.name); if (bad) return toast('Every service needs a name', { tone: 'err' });
     const pct = Math.round(+f.compatPct.value); if (!(pct >= 30 && pct <= 100)) return toast('Compatible price must be 30–100% of original', { tone: 'err' });
-    DB.settings.services = list; DB.settings.web.compatPct = pct; logAct('Updated services & prices', 'settings'); changed(); toast('Prices saved — the website now shows them');
+    DB.settings.services = list; DB.settings.web.compatPct = pct; logAct('Updated services & prices', 'settings'); changed(); toast('Prices saved. The website now shows them');
   });
 }
 
@@ -175,7 +175,7 @@ function bindWebContent(root, redraw) {
     DB.settings.web.content = { announce: v('announce'), h1a: v('h1a'), h1b: v('h1b'), lede: v('lede'),
       socials: { facebook: v('facebook'), instagram: v('instagram'), youtube: v('youtube'), whatsapp: E.whatsapp.checked },
       show: Object.fromEntries(['track', 'reviews', 'guides', 'faq'].map(k => [k, E['show_' + k].checked])) };
-    logAct('Published website content', 'settings'); changed(); redraw(); toast('Published — your website is updated');
+    logAct('Published website content', 'settings'); changed(); redraw(); toast('Published. Your website is updated');
   });
   $('[data-wc-reset]', f).addEventListener('click', async () => { if (!await confirmDialog({ title: 'Restore default content?', msg: 'Headline, sections and social links go back to the original text.', confirm: 'Restore' })) return; DB.settings.web.content = JSON.parse(JSON.stringify(CONTENT_DEFAULTS)); changed(); redraw(); toast('Defaults restored'); });
 }

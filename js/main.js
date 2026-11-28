@@ -25,8 +25,8 @@ window.addEventListener('storage', e => {
   const moved = next.jobs.filter(j => j.online && was[j.id] && was[j.id] !== j.status && j.status === 'cancelled' && !answered.includes(j));
   const reviews = (next.feedback || []).filter(f => !fbKnown.has(f.id));
   DB = next; ensureShopConfig(DB); const cur = Shell.cur; Shell.cur = null; if (cur) Shell.open(cur); DRAWER && DRAWER.refresh();
-  fresh.forEach(j => toast(`New online booking <b>${esc(j.code)}</b> — ${esc(j.brand)} ${esc(j.model)}`));
-  answered.forEach(j => toast(`<b>${esc(j.code)}</b> — customer ${j.quote.state === 'approved' ? 'approved' : 'declined'} the ${money(j.quote.amount)} quote online`, { tone: j.quote.state === 'approved' ? undefined : 'err' }));
+  fresh.forEach(j => toast(`New online booking <b>${esc(j.code)}</b>: ${esc(j.brand)} ${esc(j.model)}`));
+  answered.forEach(j => toast(`<b>${esc(j.code)}</b>: customer ${j.quote.state === 'approved' ? 'approved' : 'declined'} the ${money(j.quote.amount)} quote online`, { tone: j.quote.state === 'approved' ? undefined : 'err' }));
   moved.forEach(j => toast(`<b>${esc(j.code)}</b> was cancelled by the customer online`, { tone: 'err' }));
   reviews.forEach(f => toast(`New ${f.rating}★ review on <b>${esc(f.code)}</b>`));
 });

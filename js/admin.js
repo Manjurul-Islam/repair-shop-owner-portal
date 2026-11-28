@@ -9,7 +9,7 @@ function showCreds(u, pw, title = 'Share these sign-in details') {
 function openStaffForm(u) {
   const edit = !!u; const roles = Object.entries(ROLES).filter(([k]) => k !== 'owner' && (USER.role === 'owner' || k !== 'manager')).map(([k, v]) => [k, v.l]);
   const f = [{ name: 'name', label: 'Full name', req: true, span: 2 }, { name: 'email', label: 'Email (used to sign in)', type: 'email', req: true, ac: 'off', readonly: edit }, { name: 'phone', label: 'Phone', type: 'tel' }, { name: 'role', label: 'Role', type: 'select', options: roles, span: edit ? 1 : 2 }];
-  if (edit) f.push({ name: 'status', label: 'Status', type: 'select', options: [['active', 'Active'], ['inactive', 'Deactivated — cannot sign in']] });
+  if (edit) f.push({ name: 'status', label: 'Status', type: 'select', options: [['active', 'Active'], ['inactive', 'Deactivated. Can’t sign in']] });
   else f.push({ name: 'password', label: 'Temporary password', req: true, span: 2, ph: 'At least 8 characters', hint: '<button type="button" class="lnk" data-gen>Generate a strong password</button>' });
   formModal({
     title: edit ? 'Edit staff member' : 'Add staff member', sub: edit ? '' : 'They can sign in immediately with these details.', submit: edit ? 'Save changes' : 'Add staff', values: u || { role: 'technician' }, fields: f,

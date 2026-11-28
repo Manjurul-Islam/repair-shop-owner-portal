@@ -3,7 +3,7 @@ const PAGES = {};
 const NAV_GROUPS = [['', ['dashboard']], ['Operations', ['jobs', 'customers', 'warranty', 'reviews']], ['Stock', ['inventory', 'purchases', 'suppliers']], ['Money', ['sales', 'invoices', 'expenses', 'dayclose']], ['Workspace', ['staff', 'settings']]];
 const go = p => { location.hash = '#/' + p; };
 const quietHash = p => history.replaceState(null, '', '#/' + p);
-const pageHeader = (title, sub, actions = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="ph-a">${actions}</div></div>`;
+const pageHeader = (title, sub, actions = '') => `<div class="ph"><div><h1>${title}</h1></div><div class="ph-a">${actions}</div></div>`;
 function changed() { save(); Shell.chrome(); const p = PAGES[Shell.cur]; p && p.refresh && p.refresh(); DRAWER && DRAWER.refresh(); }
 
 const Shell = {
@@ -113,7 +113,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* Title Case for every title: page, card, section, modal, drawer, nav and tab labels */
-const PT_SEL = '.view h1, .view h2, .view h3, .view h4, .card-h b, .section-heading h2, .modal-h h2, .modal-h h3, .drawer-t h2, .drawer-t h3, .dsec-h, .fsec, .nav-i .nav-l, .nav-i > span:not(.nav-b):not(.cnt), .set-nav button, .seg button, .tabs .tab, .tab, .auth-box h1, .auth-box h2, .ph-a .btn, .pal-sec, [role=tab], .queue-tabs button, .lv-tabs button, .modal-f .btn, .drawer-f .btn';
+const PT_SEL = '.view h1, .view h2, .view h3, .view h4, .card-h b, .section-heading h2, .modal-h h2, .modal-h h3, .drawer-t h2, .drawer-t h3, .dsec-h, .fsec, .nav-i .nav-l, .nav-i > span:not(.nav-b):not(.cnt), .set-nav button, .seg button, .tabs .tab, .tab, .auth-box h1, .auth-box h2, .ph-a .btn, .pal-sec, .btn, .lnk, .att-c, [role=tab], .queue-tabs button, .lv-tabs button, .modal-f .btn, .drawer-f .btn';
 const ptWord = w => { const i = w.search(/[A-Za-z]/); if (i < 0) return w; const c = w[i]; if (c !== c.toLowerCase() || /[A-Z]/.test(w.slice(i + 1))) return w; return w.slice(0, i) + c.toUpperCase() + w.slice(i + 1); };
 function ptCaseAll() { document.querySelectorAll(PT_SEL).forEach(el => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.cnt,.cnt-b,.pill,kbd,small,.muted,.mono,input,textarea,select') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n; while ((n = tw.nextNode())) { const t = n.nodeValue.replace(/\S+/g, ptWord); if (t !== n.nodeValue) n.nodeValue = t; } }); }
 let __ptRaf = 0; new MutationObserver(() => { cancelAnimationFrame(__ptRaf); __ptRaf = requestAnimationFrame(ptCaseAll); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });

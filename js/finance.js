@@ -6,7 +6,7 @@ function openExpenseForm(e) {
   formModal({
     title: edit ? 'Edit expense' : 'Add expense', submit: edit ? 'Save changes' : 'Add expense', values: e || { date: todayS(), category: 'Utilities', method: 'Cash', branch: DB.settings.branches[0] }, fields: [
       { name: 'date', label: 'Date', type: 'date', req: true }, { name: 'category', label: 'Category', type: 'select', options: EXP_CATS }, { name: 'amount', label: 'Amount', type: 'number', min: 0.01, step: '0.01', prefix: cur(), req: true }, { name: 'method', label: 'Paid with', type: 'select', options: PAY_METHODS },
-      { name: 'branch', label: 'Branch', type: 'select', options: DB.settings.branches, span: 2 }, { name: 'note', label: 'Note', span: 2, ph: 'e.g. Electricity bill — November' }],
+      { name: 'branch', label: 'Branch', type: 'select', options: DB.settings.branches, span: 2 }, { name: 'note', label: 'Note', span: 2, ph: 'e.g. Electricity bill, November' }],
     validate: v => v.date > todayS() ? { date: 'Date is in the future' } : {},
     onSubmit: v => { if (edit) { Object.assign(e, v); toast('Expense updated'); } else { e = { id: uid('e'), ...v, by: USER.id }; DB.expenses.push(e); logAct(`Expense ${money(v.amount)}: ${v.category}`, 'expenses'); toast(`${money(v.amount)} expense added`); } changed(); }
   });
@@ -63,7 +63,7 @@ function openClaim(w) {
       { type: 'html', html: `<div class="hint">A zero-charge repair job is created and linked to this warranty. Parts used are costed but not billed.</div>` }],
     onSubmit: v => {
       const nj = createJob({ custId: w.custId, brand: j ? j.brand : 'Product', model: j ? j.model : w.title, imei: j ? j.imei : '', issue: 'Warranty claim: ' + v.note, techId: v.techId || null, branch: j ? j.branch : DB.settings.branches[0], isWarranty: true, warrantyId: w.id, estimate: 0, priority: v.priority });
-      nj.labor = 0; w.claims.push({ id: uid('cl'), date: todayS(), note: v.note, jobId: nj.id, status: 'open' }); logAct(`Warranty claim on ${w.code} → ${nj.code}`, 'jobs/' + nj.code); changed(); toast(`Claim filed — job <b>${nj.code}</b> created`); go('jobs/' + nj.code);
+      nj.labor = 0; w.claims.push({ id: uid('cl'), date: todayS(), note: v.note, jobId: nj.id, status: 'open' }); logAct(`Warranty claim on ${w.code} → ${nj.code}`, 'jobs/' + nj.code); changed(); toast(`Claim filed. Job <b>${nj.code}</b> created`); go('jobs/' + nj.code);
     }
   });
 }
@@ -87,14 +87,14 @@ PAGES.warranty = {
   cfg() {
     const S = w => warStatus(w);
     return {
-      id: 'warranty', csvName: 'warranties', searchPh: 'Search warranties…', sort: 'expires', dir: 'asc', rows: () => DB.warranties,
+      id: 'warranty', csvName: 'warranties', searchPh: 'Search warranties…', sort: 'start', dir: 'desc', rows: () => DB.warranties,
       search: w => `${w.code} ${w.title} ${w.covers} ${custName(w.custId)} ${(custOf(w.custId) || {}).phone || ''} ${(w.jobId && jobOf(w.jobId) || {}).imei || ''}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'active', l: 'Active', fn: w => S(w) === 'active' }, { k: 'expiring', l: 'Expiring soon', fn: w => S(w) === 'expiring' }, { k: 'claimed', l: 'In claim', fn: w => S(w) === 'claimed' }, { k: 'expired', l: 'Expired', fn: w => S(w) === 'expired' }],
       filters: [{ k: 'kind', l: 'All types', opts: () => [['repair', 'Repair'], ['product', 'Product']], fn: (w, v) => w.kind === v }],
       cols: [
-        { k: 'code', label: 'Warranty', sort: w => w.code, render: w => `<span class="mono">${w.code}</span>` }, { k: 'item', label: 'Item & customer', sort: w => w.title, render: w => `<div class="ident"><span class="tile-ic">${ic(w.kind === 'repair' ? 'wrench' : 'package', 15)}</span><div><b>${esc(w.title)}</b><small>${esc(warCustomer(w))}</small></div></div>`, csv: w => w.title + ' / ' + warCustomer(w) },
+        { k: 'code', label: 'Warranty', sort: w => w.code, render: w => `<span class="mono">${w.code}</span>` }, { k: 'item', label: 'Item & customer', sort: w => w.title, render: w => `<div class="ident"><div><b>${esc(w.title)}</b><small>${esc(warCustomer(w))}</small></div></div>`, csv: w => w.title + ' / ' + warCustomer(w) },
         { k: 'covers', label: 'Covers', hide: 'lg', render: w => `<span class="clip">${esc(w.covers)}</span>`, sort: w => w.covers }, { k: 'start', label: 'Start', hide: 'md', sort: w => w.start, render: w => fmtShort(w.start), csv: w => w.start },
-        { k: 'expires', label: 'Expires', sort: w => w.expires, render: w => { const l = diffDays(w.expires, todayS()); return `${fmtDate(w.expires)}<small class="sub-d ${l < 0 ? '' : l <= 7 ? 'warn-t' : ''}">${l < 0 ? 'expired' : l + 'd left'}</small>`; }, csv: w => w.expires },
+        { k: 'expires', label: 'Expires', sort: w => w.expires, render: w => { const l = diffDays(w.expires, todayS()); return `${fmtDate(w.expires)}${l >= 0 && l <= 30 ? `<small class="sub-d ${l <= 7 ? 'warn-t' : ''}">${l === 0 ? 'Today' : l + 'd left'}</small>` : ''}`; }, csv: w => w.expires },
         { k: 'status', label: 'Status', sort: w => S(w), render: w => pill(WAR_ST[S(w)][0], WAR_ST[S(w)][1]), csv: w => WAR_ST[S(w)][0] }
       ],
       onRow: id => go('warranty/' + byId(DB.warranties, id).code), menu: w => [{ l: 'View', i: 'eye', fn: () => go('warranty/' + w.code) }, ...(['active', 'expiring'].includes(S(w)) ? [{ l: 'File claim', i: 'shield', fn: () => openClaim(w) }] : [])],
@@ -102,7 +102,7 @@ PAGES.warranty = {
     };
   },
   kpis() { const c = k => DB.warranties.filter(w => warStatus(w) === k).length; return `<div class="kpis k4"><div class="kpi"><div class="kpi-l">Active</div><div class="kpi-v">${c('active')}</div></div><div class="kpi"><div class="kpi-l">Expiring in 7 days</div><div class="kpi-v ${c('expiring') ? 'warn-t' : ''}">${c('expiring')}</div></div><div class="kpi"><div class="kpi-l">Claims in progress</div><div class="kpi-v">${c('claimed')}</div></div><div class="kpi"><div class="kpi-l">Total claims filed</div><div class="kpi-v">${sum(DB.warranties, w => w.claims.length)}</div></div></div>`; },
-  render() { return `${pageHeader('Warranty', 'Track coverage and handle returns without losing the paper trail.')}<div id="wKpis"></div><div id="wView"></div>`; },
+  render() { return `${pageHeader('Warranty', '')}<div id="wKpis" hidden></div><div id="wView"></div>`; },
   mount(root, arg) { this.root = root; this.c = this.cfg(); $('#wKpis', root).innerHTML = this.kpis(); $('#wView', root).innerHTML = listHtml(this.c); listMount(this.c); if (arg) this.onArg(arg); },
   refresh() { $('#wKpis', this.root).innerHTML = this.kpis(); this.c.redraw(); }, onArg(arg) { arg ? openWarrantyDrawer(arg) : closeDrawer(); }
 };

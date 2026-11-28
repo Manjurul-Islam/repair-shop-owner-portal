@@ -22,7 +22,7 @@ function openInvoice(id) {
   const i = invOf(id) || DB.invoices.find(x => x.code === id); if (!i) return;
   if (canSee('invoices')) go('invoices/' + i.code); else openInvoiceDrawer(i.code, true);
 }
-function shareText(inv) { const c = custOf(inv.custId); return `${DB.settings.shop} — invoice ${inv.code} dated ${fmtDate(inv.date)}: total ${money(inv.amount)}, paid ${money(invPaid(inv))}, balance ${money(invBalance(inv))}. Thank you!`; }
+function shareText(inv) { const c = custOf(inv.custId); return `${DB.settings.shop}: invoice ${inv.code} dated ${fmtDate(inv.date)}: total ${money(inv.amount)}, paid ${money(invPaid(inv))}, balance ${money(invBalance(inv))}. Thank you!`; }
 async function openVoidInvoice(inv) {
   const paid = invPaid(inv);
   if (await confirmDialog({ title: `Void ${inv.code}?`, msg: `This cancels the invoice${inv.type === 'sale' ? ' and returns sold items to stock' : ''}. ${paid > 0 ? `A refund of <b>${money(paid)}</b> will be recorded.` : ''}`, confirm: 'Void invoice', danger: true })) { voidInvoice(inv, true); changed(); toast(`${inv.code} voided`); }
@@ -54,7 +54,7 @@ PAGES.invoices = {
       emptyIcon: 'file', emptyTitle: 'No invoices yet', emptyMsg: 'Invoices are created when a repair is delivered or a POS sale is completed.'
     };
   },
-  kpis() { const act = DB.invoices.filter(i => !i.void), m = todayS().slice(0, 7); const od = act.filter(i => invBalance(i) > 0 && i.due < todayS()); return `<div class="kpis k4"><div class="kpi"><div class="kpi-l">Outstanding</div><div class="kpi-v ${sum(act, invBalance) > 0 ? 'warn-t' : ''}">${moneyW(sum(act, invBalance))}</div></div><div class="kpi"><div class="kpi-l">Overdue invoices</div><div class="kpi-v">${od.length}</div></div><div class="kpi"><div class="kpi-l">Invoiced this month</div><div class="kpi-v">${moneyW(sum(act.filter(i => i.date.startsWith(m)), i => i.amount))}</div></div><div class="kpi"><div class="kpi-l">Collected this month</div><div class="kpi-v">${moneyW(sum(DB.payments.filter(p => p.date.startsWith(m)), p => p.amount))}</div></div></div>`; },
+  kpis() { const act = DB.invoices.filter(i => !i.void), m = todayS().slice(0, 7); const od = act.filter(i => invBalance(i) > 0 && i.due < todayS()); return `<div class="kpis k4"><div class="kpi"><div class="kpi-l">Outstanding</div><div class="kpi-v ${sum(act, invBalance) > 0 ? 'warn-t' : ''}">${moneyW(sum(act, invBalance))}</div></div><div class="kpi"><div class="kpi-l">Invoiced this month</div><div class="kpi-v">${moneyW(sum(act.filter(i => i.date.startsWith(m)), i => i.amount))}</div></div><div class="kpi"><div class="kpi-l">Collected this month</div><div class="kpi-v">${moneyW(sum(DB.payments.filter(p => p.date.startsWith(m)), p => p.amount))}</div></div></div>`; },
   render() { return `${pageHeader('Invoices', 'Repair and POS invoices, balances and payments.')}<div id="vKpis"></div><div id="vView"></div>`; },
   mount(root, arg) { this.root = root; this.c = this.cfg(); $('#vKpis', root).innerHTML = this.kpis(); $('#vView', root).innerHTML = listHtml(this.c); listMount(this.c); if (arg) this.onArg(arg); },
   refresh() { $('#vKpis', this.root).innerHTML = this.kpis(); this.c.redraw(); }, onArg(arg) { arg ? openInvoiceDrawer(arg) : closeDrawer(); }

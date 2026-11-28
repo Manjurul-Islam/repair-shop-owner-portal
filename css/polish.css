@@ -252,3 +252,43 @@
 .cs-pay .pr{min-height:36px}
 .cs-h{padding:18px 20px 14px}
 .cs-pay .pr .inp-wrap{margin:0!important;margin-left:auto!important}.cs-pay .pr{gap:12px}
+
+/* ===== Real-product restraint ===== */
+/* One alert signal per job card: the red due date. No red edge. */
+.kcard.od,.od{box-shadow:none!important}
+.kc-t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kc-m{display:inline-flex;align-items:center;gap:6px;color:var(--text-3)}
+.kc-g{display:inline-grid;place-items:center;width:16px;height:16px}.kc-g .ic{width:13px;height:13px}
+.kc-p{font-size:11px;font-weight:600;letter-spacing:.01em}.kc-p.urgent{color:#B42318}.kc-p.high{color:#B54708}
+/* Workbench counters: no coloured panels, the number carries it */
+.live-cell.urgent{background:#fff!important;border-color:var(--line)!important}
+.live-cell.urgent b{color:#B42318}
+.live-cell em{display:none}
+/* Deltas: muted label, small coloured figure */
+.dl b{font-weight:600}.dl.flat b{color:var(--text-3)}
+#dRange{font-size:var(--fs-sm);color:var(--text-3)}
+.chart-foot:empty,.chart-foot:has(span:empty:only-child){display:none}
+/* List pages: one compact summary strip instead of four boxed cards */
+.view>div>.kpis.k4,#iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0!important;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:16px}
+#iKpis .kpi,#pKpis .kpi,#vKpis .kpi,#eSum>.kpis .kpi{border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;padding:14px 20px!important}
+#iKpis .kpi+.kpi,#pKpis .kpi+.kpi,#vKpis .kpi+.kpi,#eSum>.kpis .kpi+.kpi{border-left:1px solid var(--line)!important}
+#iKpis .kpi-v,#pKpis .kpi-v,#vKpis .kpi-v,#eSum>.kpis .kpi-v{font-size:20px!important;line-height:28px!important}
+#iKpis .kpi-l,#pKpis .kpi-l,#vKpis .kpi-l,#eSum>.kpis .kpi-l{font-size:12px!important;margin-bottom:2px}
+@media (max-width:760px){#iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #iKpis .kpi:nth-child(3),#pKpis .kpi:nth-child(3),#vKpis .kpi:nth-child(3),#eSum>.kpis .kpi:nth-child(3){border-left:0!important}
+  #iKpis .kpi:nth-child(n+3),#pKpis .kpi:nth-child(n+3),#vKpis .kpi:nth-child(n+3),#eSum>.kpis .kpi:nth-child(n+3){border-top:1px solid var(--line)!important}}
+/* Page header: title only, tighter */
+.ph{margin-bottom:20px!important}.ph h1{margin:0}
+/* Queue rows without decorative icon */
+.queue-identity{gap:0!important}
+.sm-only{display:none!important}@media (max-width:900px){.sm-only{display:block!important}}
+.kc-due{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}.kc-due.bad{color:#B42318;font-weight:500}.kc-due .ic{display:none}
+/* Needs attention: plain rows, tone dot, whole row clickable */
+.att{display:grid!important;grid-template-columns:8px minmax(0,1fr) 14px!important;gap:12px!important;align-items:start!important;padding:14px 20px!important}
+.att .att-i{width:8px!important;height:8px!important;min-width:0!important;margin-top:7px;border-radius:50%!important;background:var(--text-3)!important;padding:0!important}
+.att .att-i .ic{display:none!important}
+.att.red .att-i{background:#D92D20!important}.att.amber .att-i{background:#DC6803!important}.att.green .att-i{background:#12B76A!important}.att.blue .att-i{background:var(--accent)!important}
+.att .att-c{display:none!important}
+.att::after{content:"";width:14px;height:14px;margin-top:3px;background:currentColor;color:var(--text-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6s6 4.42 6 6-6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6s6 4.42 6 6-6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.att .att-t b{font-size:var(--fs-sm)!important;font-weight:500!important}
+#iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}@media (max-width:760px){#iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
