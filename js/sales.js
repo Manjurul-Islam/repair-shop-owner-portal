@@ -3,18 +3,20 @@
 function invoiceHtml(inv, forPrint = true) {
   const S = DB.settings, c = custOf(inv.custId), paid = invPaid(inv), bal = invBalance(inv), pays = DB.payments.filter(p => p.invoiceId === inv.id).sort((a, b) => a.ts - b.ts);
   const j = inv.jobId && jobOf(inv.jobId), sub = sum(inv.lines, l => l.qty * l.price), st = inv.void ? 'void' : invStatus(inv) === 'paid' ? 'paid' : bal > 0 && inv.due < todayS() ? 'overdue' : 'due';
-  const stL = { void: 'Void', paid: 'Paid', overdue: 'Overdue', due: 'Balance due' }[st];
-  const mark = `<span class="iv-mark">${esc((S.shop || 'S').trim()[0].toUpperCase())}</span>`;
+  const stL = { void: 'Void', paid: 'Paid in full', overdue: 'Overdue', due: 'Balance due' }[st];
+  const big = st === 'paid' || st === 'void' ? inv.amount : bal, bigL = st === 'paid' ? 'Amount paid' : st === 'void' ? 'Voided amount' : 'Amount due';
   return `<div class="iv iv-${st}">
-  <header class="iv-head"><div class="iv-brand">${mark}<div><b>${esc(S.shop)}</b><small>${esc(S.address)}</small><small>${esc(S.phone)}${S.email ? ' · ' + esc(S.email) : ''}</small></div></div>
-    <div class="iv-id"><span class="iv-st">${stL}</span><h2>Invoice</h2><small>${esc(inv.code)}</small></div></header>
-  <dl class="iv-meta"><div><dt>Billed to</dt><dd><b>${esc(c ? c.name : 'Walk-in customer')}</b>${c && c.phone ? `<span>${esc(c.phone)}</span>` : ''}${c && c.address ? `<span>${esc(c.address)}</span>` : ''}</dd></div>
-    ${j ? `<div><dt>Repair</dt><dd><b>${esc(j.brand)} ${esc(j.model)}</b><span>${esc(j.code)}</span>${j.issue ? `<span>${esc(j.issue)}</span>` : ''}</dd></div>` : `<div><dt>Sale</dt><dd><b>Counter sale</b><span>${inv.lines.length} item${inv.lines.length === 1 ? '' : 's'}</span></dd></div>`}
-    <div class="iv-dates"><dt>Issued</dt><dd><b>${fmtDate(inv.date)}</b></dd>${inv.due && inv.due !== inv.date ? `<dt>Due</dt><dd><b>${fmtDate(inv.due)}</b></dd>` : ''}</div></dl>
-  <table class="iv-t"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${esc(l.desc)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
-  <div class="iv-sum"><div class="iv-pay">${pays.length ? `<dt>Payments</dt>${pays.map(p => `<span>${fmtShort(p.date)} · ${esc(p.method)}<b>${money(p.amount)}</b></span>`).join('')}` : ''}</div>
-    <div class="iv-tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${inv.discount ? `<div><span>Discount</span><span>−${money(inv.discount)}</span></div>` : ''}<div class="g"><span>Total</span><span>${money(inv.amount)}</span></div><div><span>Paid</span><span>${money(paid)}</span></div>${!inv.void ? `<div class="due"><span>Balance due</span><span>${money(bal)}</span></div>` : ''}</div></div>
-  <footer class="iv-foot"><span>${esc(S.footer || 'Thank you for your business.')}</span><span>${esc(inv.code)}</span></footer></div>`;
+  <header class="iv-band"><div class="iv-brand"><span class="iv-mark">${esc((S.shop || 'S').trim()[0].toUpperCase())}</span><div><b>${esc(S.shop)}</b><small>${esc(S.address)}</small><small>${esc(S.phone)}${S.email ? ' · ' + esc(S.email) : ''}</small></div></div>
+    <div class="iv-ttl"><small>Invoice</small><h2>${esc(inv.code)}</h2><span class="iv-st">${stL}</span></div></header>
+  <section class="iv-hero"><div class="iv-big"><small>${bigL}</small><b>${money(big)}</b>${st === 'due' || st === 'overdue' ? `<span>${st === 'overdue' ? 'Was due' : 'Due'} ${fmtDate(inv.due || inv.date)}</span>` : `<span>Issued ${fmtDate(inv.date)}</span>`}</div>
+    <dl class="iv-facts"><div><dt>Billed to</dt><dd><b>${esc(c ? c.name : 'Walk-in customer')}</b>${c && c.phone ? `<span>${esc(c.phone)}</span>` : ''}</dd></div>
+      ${j ? `<div><dt>Device</dt><dd><b>${esc(j.brand)} ${esc(j.model)}</b><span>Job ${esc(j.code)}</span></dd></div>` : `<div><dt>Sale</dt><dd><b>Counter sale</b><span>${inv.lines.length} item${inv.lines.length === 1 ? '' : 's'}</span></dd></div>`}
+      <div><dt>Issued</dt><dd><b>${fmtDate(inv.date)}</b>${inv.due && inv.due !== inv.date ? `<span>Due ${fmtDate(inv.due)}</span>` : ''}</dd></div></dl></section>
+  ${j && j.issue ? `<p class="iv-note"><b>Reported issue</b>${esc(j.issue)}</p>` : ''}
+  <table class="iv-t"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${inv.lines.map((l, n) => `<tr><td><span class="iv-n">${String(n + 1).padStart(2, '0')}</span>${esc(l.desc)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
+  <div class="iv-sum"><div class="iv-pay">${pays.length ? `<dt>Payments received</dt>${pays.map(p => `<span><i></i>${fmtShort(p.date)} · ${esc(p.method)}<b>${money(p.amount)}</b></span>`).join('')}` : `<dt>Payments received</dt><span class="muted">None yet</span>`}</div>
+    <div class="iv-tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${inv.discount ? `<div><span>Discount</span><span>−${money(inv.discount)}</span></div>` : ''}<div><span>Paid</span><span>${money(paid)}</span></div><div class="g"><span>${st === 'paid' ? 'Total' : 'Balance due'}</span><span>${money(st === 'paid' || inv.void ? inv.amount : bal)}</span></div></div></div>
+  <footer class="iv-foot"><b>${esc(S.footer || 'Thank you for your business.')}</b><span>${esc(S.shop)} · ${esc(inv.code)}</span></footer></div>`;
 }
 function openInvoice(id) {
   const i = invOf(id) || DB.invoices.find(x => x.code === id); if (!i) return;

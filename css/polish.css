@@ -178,5 +178,8 @@
 @media (prefers-reduced-motion:no-preference){.exd-a{animation:exIn .7s var(--ease,ease) both}@keyframes exIn{from{stroke-dasharray:0 999}}}
 
 /* Invoice drawer */
-.doc.iv-doc{padding:28px!important;border-radius:14px!important}
-@media (max-width:639px){.doc.iv-doc{padding:18px!important}.iv-head{flex-direction:column}.iv-id{text-align:left;justify-items:start}.iv-meta{grid-template-columns:1fr 1fr}.iv-dates{text-align:left;justify-items:start}.iv-sum{grid-template-columns:1fr}}
+.doc.iv-doc{padding:0!important;border-radius:16px!important;overflow:hidden;border-color:#E6E9EF!important}
+@media (max-width:639px){.iv-t th:nth-child(3),.iv-t td:nth-child(3){display:none}}
+
+/* Topbar: breathing room between notifications and the primary button */
+.tb-r{gap:12px!important}.tb-r .tb-new{margin-left:8px}
