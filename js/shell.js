@@ -77,7 +77,7 @@ const Shell = {
 function openPalette() {
   if ($('.palette')) return;
   const wrap = document.createElement('div'); wrap.className = 'overlay top';
-  wrap.innerHTML = `<div class="palette" role="dialog" aria-label="Search"><div class="pal-in">${ic('search', 17)}<input type="text" placeholder="Search jobs, customers, parts, invoices — or type a command…" aria-label="Search" autocomplete="off"><kbd>esc</kbd></div><div class="pal-list"></div></div>`;
+  wrap.innerHTML = `<div class="palette" role="dialog" aria-label="Search"><div class="pal-in">${ic('search', 17)}<input type="text" placeholder="Search jobs, customers, parts, invoices or type a command…" aria-label="Search" autocomplete="off"><kbd>esc</kbd></div><div class="pal-list"></div></div>`;
   $('#layer').appendChild(wrap); const h = { el: wrap, closed: false, close() { if (h.closed) return; h.closed = true; STACK.splice(STACK.indexOf(h), 1); wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 160); } };
   STACK.push(h); requestAnimationFrame(() => wrap.classList.add('in'));
   const input = $('input', wrap), list = $('.pal-list', wrap); let items = [], sel = 0;
@@ -111,3 +111,10 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); }
   else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); openPalette(); }
 });
+
+/* Title Case for every title: page, card, section, modal, drawer, nav and tab labels */
+const PT_SEL = '.view h1, .view h2, .view h3, .view h4, .card-h b, .section-heading h2, .modal-h h2, .modal-h h3, .drawer-t h2, .drawer-t h3, .dsec-h, .fsec, .nav-i .nav-l, .nav-i > span:not(.nav-b):not(.cnt), .set-nav button, .seg button, .tabs .tab, .tab, .auth-box h1, .auth-box h2, .ph-a .btn, .pal-sec, [role=tab], .queue-tabs button, .lv-tabs button, .modal-f .btn, .drawer-f .btn';
+const ptWord = w => { const i = w.search(/[A-Za-z]/); if (i < 0) return w; const c = w[i]; if (c !== c.toLowerCase() || /[A-Z]/.test(w.slice(i + 1))) return w; return w.slice(0, i) + c.toUpperCase() + w.slice(i + 1); };
+function ptCaseAll() { document.querySelectorAll(PT_SEL).forEach(el => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.cnt,.cnt-b,.pill,kbd,small,.muted,.mono,input,textarea,select') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n; while ((n = tw.nextNode())) { const t = n.nodeValue.replace(/\S+/g, ptWord); if (t !== n.nodeValue) n.nodeValue = t; } }); }
+let __ptRaf = 0; new MutationObserver(() => { cancelAnimationFrame(__ptRaf); __ptRaf = requestAnimationFrame(ptCaseAll); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+document.addEventListener('DOMContentLoaded', ptCaseAll);

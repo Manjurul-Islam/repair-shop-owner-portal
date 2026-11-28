@@ -8,7 +8,7 @@ function openExpenseForm(e) {
       { name: 'date', label: 'Date', type: 'date', req: true }, { name: 'category', label: 'Category', type: 'select', options: EXP_CATS }, { name: 'amount', label: 'Amount', type: 'number', min: 0.01, step: '0.01', prefix: cur(), req: true }, { name: 'method', label: 'Paid with', type: 'select', options: PAY_METHODS },
       { name: 'branch', label: 'Branch', type: 'select', options: DB.settings.branches, span: 2 }, { name: 'note', label: 'Note', span: 2, ph: 'e.g. Electricity bill — November' }],
     validate: v => v.date > todayS() ? { date: 'Date is in the future' } : {},
-    onSubmit: v => { if (edit) { Object.assign(e, v); toast('Expense updated'); } else { e = { id: uid('e'), ...v, by: USER.id }; DB.expenses.push(e); logAct(`Expense ${money(v.amount)} — ${v.category}`, 'expenses'); toast(`${money(v.amount)} expense added`); } changed(); }
+    onSubmit: v => { if (edit) { Object.assign(e, v); toast('Expense updated'); } else { e = { id: uid('e'), ...v, by: USER.id }; DB.expenses.push(e); logAct(`Expense ${money(v.amount)}: ${v.category}`, 'expenses'); toast(`${money(v.amount)} expense added`); } changed(); }
   });
 }
 async function deleteExpense(e) {

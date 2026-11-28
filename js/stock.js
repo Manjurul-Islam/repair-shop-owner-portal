@@ -99,7 +99,7 @@ function openPOForm(preIds = [], supplierId = '') {
       const p = { id: uid('po'), code: poCode(), supplierId: v.supplierId, date: v.date, status: 'ordered', lines: merged, payments: [], note: v.note, receivedAt: null }; const tot = poTotal(p);
       if (v.paid > tot + .005) { setErr(h.form, 'paid', `Exceeds total ${money(tot)}`); return false; }
       DB.purchases.push(p); if (v.paid > 0) p.payments.push({ date: v.date, amount: v.paid, method: v.method }); if (v.status === 'received') receivePO(p, v.date);
-      logAct(`Purchase ${p.code} created — ${money(tot)}`, 'purchases/' + p.code); changed(); toast(`<b>${p.code}</b> created`); go('purchases/' + p.code);
+      logAct(`Purchase ${p.code} created: ${money(tot)}`, 'purchases/' + p.code); changed(); toast(`<b>${p.code}</b> created`); go('purchases/' + p.code);
     }
   });
 }

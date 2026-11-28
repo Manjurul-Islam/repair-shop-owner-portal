@@ -1,0 +1,80 @@
+/* =====================================================================
+   Benchly portal polish: one spacing scale, one card anatomy, calm focus.
+   Spacing scale 4/8/12/16/20/24/32. Cards: 1px line, 14px radius, 20px padding.
+   ===================================================================== */
+
+/* ---------- Sidebar: tighter rhythm ---------- */
+.nav-g{gap:1px!important;padding:4px 0!important}
+.nav-h{padding:12px 12px 4px!important}
+.nav-i{height:34px!important;gap:10px!important}
+.nav-i .ic{width:17px!important;height:17px!important}
+.nav-g:first-child{padding-top:0!important}
+
+/* ---------- Search: no focus border ---------- */
+.cmdk:focus,.cmdk:focus-visible,.cmdk:active{outline:0!important;box-shadow:none!important;border-color:var(--line)!important}
+.search:focus-within{border-color:var(--line)!important;box-shadow:none!important;background:#fff}
+.search input:focus,.search input:focus-visible,.pal-in input:focus,.pal-in input:focus-visible{outline:0!important;box-shadow:none!important;border:0!important}
+.pal-in:focus-within{box-shadow:none!important;border-color:var(--line)!important}
+
+/* ---------- Cards: one anatomy ---------- */
+.card{border-radius:14px!important}
+.card.pad,.dc-card,.card.comp{padding:20px!important;margin-bottom:16px!important}
+.card.comp .card-h{padding:0 0 12px!important}
+.card.pad>h3,.dc-card>h3,.dc-card .dc-h h3{margin:0 0 4px!important;font-size:var(--fs-lg)!important;line-height:24px!important;font-weight:600!important}
+.card.pad>.muted-p,.card.pad>p.muted-p{margin:0 0 16px!important}
+.card-h b,.card-h h3{font-size:var(--fs-lg)!important;line-height:24px!important;font-weight:600!important}
+.card-h p{margin-top:2px!important}
+.card+.card,.card.pad+.card.pad{margin-top:0}
+.dc-grid{gap:16px!important;margin-bottom:16px!important}
+.dc-card{margin-bottom:0!important}
+.dc-grid+.dc-card{margin-top:0}
+
+/* KPI strips everywhere share the dashboard tile */
+.kpis .kpi,.kpi{padding:20px!important}
+
+/* ---------- Controls: one height scale (40 / 36) ---------- */
+.inp{min-height:40px}
+.inp.sm,select.inp.sm{height:36px!important;min-height:36px!important}
+.pos-r>*:not(.card-h){margin-left:20px!important;margin-right:20px!important}
+.pos-r .card-h{padding:20px 20px 12px!important}
+.pos-r select.inp,.pos-r .inp.sm{height:40px!important}
+.pos-r>.btn{width:calc(100% - 40px)!important;height:40px}
+.pos-r{padding-bottom:20px!important}
+
+/* ---------- Settings: card fills the column ---------- */
+.set{gap:32px!important}
+.set-body{max-width:760px!important}
+.set-nav button{height:36px!important}
+
+/* ---------- Section headings and page header ---------- */
+.ph{margin-bottom:24px!important}
+.ph h1{line-height:32px}
+.ph p{margin-top:4px!important}
+.section-heading{margin-bottom:12px!important}
+
+/* ---------- Recent activity timeline ---------- */
+.act-tl{list-style:none;margin:0;padding:4px 20px 12px;position:relative}
+.act-i{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:0 0 16px;width:100%;text-align:left;background:none;border:0;cursor:default;color:inherit}
+.act-i[data-actref]{cursor:pointer}
+.act-i:not(:last-child)::before{content:"";position:absolute;left:15.5px;top:34px;bottom:2px;width:1px;background:var(--line)}
+.act-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--accent-tint,#EEF3FD);color:var(--accent);position:relative;z-index:1}
+.act-ic .ic{width:15px;height:15px}
+.act-ic.t-money{background:#ECFDF3;color:#067647}.act-ic.t-stock{background:#FFF7E6;color:#B54708}.act-ic.t-set{background:#F2F4F7;color:#475467}.act-ic.t-web{background:#F4F3FF;color:#5925DC}
+.act-t{display:grid;gap:2px;padding-top:6px;min-width:0}
+.act-t b{font-size:13.5px;line-height:19px;font-weight:500;color:var(--text);overflow-wrap:anywhere}
+.act-t small{font-size:12px;line-height:16px;color:var(--text-3)}
+.act-i[data-actref]:hover .act-t b{color:var(--accent)}
+.act-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+.act-i:last-child{padding-bottom:4px}
+.act-ic svg{display:block;margin:auto}
+.act-i{font:inherit}
+#dAct .act-tl{padding:4px 0 0}
+
+/* Day close controls on the 40px scale */
+.dc-bar .inp.sm,.dc-bar select.inp.sm{height:40px!important;min-height:40px!important}
+.dc-bar select.inp{padding-right:32px!important;min-width:160px}
+.dc-t .dc-in,.dc-float .inp,.dc-carry .inp{height:40px!important;min-height:40px!important}
+.dc-foot{align-items:flex-end}
+.dc-foot .btn{height:40px}
+.dc-t th,.dc-t td{padding-left:12px;padding-right:12px}
+.dc-t th:first-child,.dc-t td:first-child{padding-left:0}.dc-t th:last-child,.dc-t td:last-child{padding-right:0}
