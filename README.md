@@ -56,3 +56,27 @@ Customer accounts are separate from staff users (`site:accounts`, hashed passwor
 Website → portal: bookings create jobs (with `job.online`: slot, handoff, address, promised part grade), every job gets a sealed-bag tag (`#A-xxxx`) shown on the slip and tracking page, customers approve/decline quotes and rate collected repairs. The portal shows live toasts for each.
 
 Guard rail: an online job whose total rises above the booked price can't move to Waiting parts / Repairing / Ready until a quote is approved (or staff record the approval).
+
+
+## AI assistant (`js/ai.js`, `api/ai.js`)
+
+Every AI feature writes a draft. Staff check it before anything is saved or sent.
+
+| Feature | Where |
+|---|---|
+| Quick Fill: type, dictate or photograph a job and the New Repair form fills itself | New Repair |
+| Customer messages: received, quote, delay, ready, pickup reminder, thank you (English, Bangla or both) | Job drawer → Assistant → Draft Message |
+| Likely causes: ranked causes, first bench check, suggested service and price | Job drawer → Assistant → Likely Causes |
+| Review replies, plus call-back notes for 3★ and below | Reviews → row menu, or the job drawer |
+| Ask about your shop: profit by repair, uncollected phones, reorders, overdue, cash, top customers, ratings, expenses | Sparkle button in the top bar, or ⌘K and type a question |
+
+**Modes.** With no key, everything runs on built-in rules and templates (offline mode). Photo reading needs a key; without one, only the IMEI barcode is read, using the browser's BarcodeDetector.
+
+**Turning on AI.** In Vercel → Project → Settings → Environment Variables, add:
+
+- `AI_PROVIDER`: `openai`, `anthropic` or `gemini`
+- `AI_API_KEY`: the provider's key. It stays on the server.
+- `AI_MODEL` (optional): defaults to `gpt-4o-mini`, `claude-3-5-haiku-latest` or `gemini-1.5-flash`
+- `AI_ACCESS_TOKEN` (optional, recommended): enter the same value in Settings → AI Assistant
+
+Redeploy, then press **Check Again** in Settings → AI Assistant. If the AI call fails, each feature falls back to offline mode and says so. Screen-lock PINs and passwords are never sent.

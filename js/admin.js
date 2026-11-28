@@ -61,7 +61,7 @@ PAGES.staff = {
 const SET = { tab: null };
 function inline(id, fields, values, label = 'Save changes') { return `<form id="${id}" class="fgrid inline-f" novalidate>${fields.map(f => fieldHtml(f, values)).join('')}<div class="span2 f-actions"><button class="btn primary" type="submit">${label}</button></div></form>`; }
 PAGES.settings = {
-  tabs() { const t = [['account', 'Account', 'user']]; if (USER.role === 'owner') t.unshift(['shop', 'Shop & invoices', 'building'], ['branches', 'Branches', 'mapPin'], ['services', 'Services & prices', 'tag'], ['website', 'Website', 'eye']); if (USER.role === 'owner') t.push(['data', 'Data & backup', 'download'], ['danger', 'Danger zone', 'alert']); return t; },
+  tabs() { const t = [['account', 'Account', 'user']]; if (USER.role === 'owner') t.unshift(['shop', 'Shop & invoices', 'building'], ['branches', 'Branches', 'mapPin'], ['services', 'Services & prices', 'tag'], ['website', 'Website', 'eye'], ['ai', 'AI assistant', 'sparkle']); if (USER.role === 'owner') t.push(['data', 'Data & backup', 'download'], ['danger', 'Danger zone', 'alert']); return t; },
   render() { const t = this.tabs(); if (!SET.tab || !t.find(x => x[0] === SET.tab)) SET.tab = t[0][0]; return `${pageHeader('Settings', 'Your workspace, account and data.')}<div class="set"><nav class="set-nav">${t.map(([k, l, i]) => `<button class="${SET.tab === k ? 'on' : ''}" data-st="${k}">${ic(i, 16)}${l}</button>`).join('')}</nav><div class="set-body" id="setBody"></div></div>`; },
   mount(root) { this.root = root; root.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) this.tab(b.dataset.st); }); this.draw(); },
   tab(k) { if (!this.root || !this.root.isConnected) return; if (!this.tabs().find(x => x[0] === k)) return; SET.tab = k; $$('[data-st]', this.root).forEach(b => b.classList.toggle('on', b.dataset.st === k)); this.draw(); },
@@ -74,6 +74,7 @@ PAGES.settings = {
       h = `<section class="card pad"><h3>Branches</h3><p class="muted-p">Internal names filter jobs, sales and expenses. Public name, phone, address and landmark appear on the website’s Visit section, footer and booking flow.</p><div class="brlist">${S.branches.map((b, i) => `<div class="br-card"><div class="brrow"><input class="inp" value="${esc(b)}" data-br="${i}" aria-label="Internal branch name"><button class="icon-btn" data-brdel="${i}" aria-label="Remove branch" ${S.branches.length < 2 ? 'disabled' : ''}>${ic('trash', 15)}</button></div>${branchInfoHtml(b)}</div>`).join('')}</div><div class="brrow"><input class="inp" id="newBr" placeholder="New branch name"><button class="btn" data-bradd>${ic('plus', 14)}Add branch</button></div></section>`;
     } else if (k === 'services') { h = servicesPanel();
     } else if (k === 'website') { h = websitePanel();
+    } else if (k === 'ai') { h = aiSettingsPanel();
     } else if (k === 'account') {
       h = `<section class="card pad"><h3>Profile</h3><p class="muted-p">Signed in as <b>${esc(USER.email)}</b> · ${ROLES[USER.role].l}</p>${inline('fProf', [{ name: 'name', label: 'Full name', req: true }, { name: 'phone', label: 'Phone', type: 'tel' }], USER)}</section>
       <section class="card pad"><h3>Change password</h3><p class="muted-p">Use at least 8 characters with a number.</p><form id="fPw" class="fgrid inline-f" novalidate><div class="field span2" data-f="cur"><label>Current password</label><input class="inp" type="password" name="cur" autocomplete="current-password"><div class="err"></div></div><div class="field" data-f="np"><label>New password</label><input class="inp" type="password" name="np" autocomplete="new-password"><div class="err"></div></div><div class="field" data-f="np2"><label>Confirm new password</label><input class="inp" type="password" name="np2" autocomplete="new-password"><div class="err"></div></div><div class="span2 f-actions"><button class="btn primary" type="submit">Update password</button></div></form></section>
@@ -85,7 +86,7 @@ PAGES.settings = {
     } else if (k === 'danger') {
       h = `<section class="card pad danger-zone"><h3>Delete workspace</h3><p class="muted-p">Permanently deletes this workspace, all data and every staff account. This cannot be undone.</p><button class="btn danger-o" data-delws>${ic('trash', 15)}Delete workspace…</button></section>`;
     }
-    el.innerHTML = h; this.bind();
+    el.innerHTML = h; this.bind(); if (k === 'ai') aiBindSettings(this.root);
   },
   bind() {
     const root = this.root; const fe = (f, n, m) => setErr(f, n, m);

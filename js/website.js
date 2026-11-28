@@ -65,7 +65,7 @@ function jobWebHtml(j) {
 }
 function jobReviewHtml(j) {
   const f = (DB.feedback || []).find(x => x.jobId === j.id); if (!f) return '';
-  return `<section class="dsec"><div class="dsec-h">Customer review <button class="lnk" data-a="fb-hide">${f.hidden ? 'Show on website' : 'Hide from website'}</button></div><div class="rv-one ${f.hidden ? 'off' : ''}">${stars(f.rating)}<p>${f.text ? '“' + esc(f.text) + '”' : '<span class="muted">No comment</span>'}</p><small>${fmtTs(f.at)} · via ${esc(f.via)}${f.hidden ? ' · hidden' : ''}</small></div></section>`;
+  return `<section class="dsec"><div class="dsec-h">Customer review <span class="dsec-acts">${AI.enabled('review') ? `<button class="lnk" data-a="ai-reply">${f.reply ? 'Edit reply' : 'Draft reply'}</button>` : ''}<button class="lnk" data-a="fb-hide">${f.hidden ? 'Show on website' : 'Hide from website'}</button></span></div><div class="rv-one ${f.hidden ? 'off' : ''}">${stars(f.rating)}<p>${f.text ? '“' + esc(f.text) + '”' : '<span class="muted">No comment</span>'}</p>${f.reply ? `<p class="rv-reply"><b>Your reply</b>${esc(f.reply)}</p>` : ''}<small>${fmtTs(f.at)} · via ${esc(f.via)}${f.hidden ? ' · hidden' : ''}</small></div></section>`;
 }
 
 /* ---------- Reviews page ---------- */
@@ -83,7 +83,7 @@ PAGES.reviews = {
         { k: 'st', label: 'Website', sort: f => f.hidden ? 1 : 0, render: f => f.hidden ? pill('Hidden', 'grey') : pill('Shown', 'green'), csv: f => f.hidden ? 'hidden' : 'shown' }
       ],
       onRow: id => { const f = byId(DB.feedback, id); const j = f && jobOf(f.jobId); if (j) go('jobs/' + j.code); },
-      menu: f => [{ l: 'Open job', i: 'eye', fn: () => { const j = jobOf(f.jobId); j && go('jobs/' + j.code); } }, { l: f.hidden ? 'Show on website' : 'Hide from website', i: f.hidden ? 'eye' : 'eyeoff', fn: () => { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Hidden from the website' : 'Shown on the website'); } }],
+      menu: f => [...(AI.enabled('review') ? [{ l: f.reply ? 'Edit reply' : 'Draft reply', i: 'chat', fn: () => aiReview(f) }] : []), { l: 'Open job', i: 'eye', fn: () => { const j = jobOf(f.jobId); j && go('jobs/' + j.code); } }, { l: f.hidden ? 'Show on website' : 'Hide from website', i: f.hidden ? 'eye' : 'eyeoff', fn: () => { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Hidden from the website' : 'Shown on the website'); } }],
       emptyIcon: 'star', emptyTitle: 'No reviews yet', emptyMsg: 'Customers can rate a repair from their tracking page or account once it’s collected.'
     };
   },

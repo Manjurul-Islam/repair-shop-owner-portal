@@ -14,6 +14,7 @@ function openNewJob(pre = {}) {
   formModal({
     title: 'New repair', sub: 'Log a device at the counter. A job slip can be printed afterwards.', size: 'lg', submit: 'Create repair', values: { custId: pre.custId || '', svc: '', grade: 'compatible', priority: 'normal', techId: USER.role === 'technician' ? USER.id : '', branch: DB.settings.branches[0], due: addDays(todayS(), 3), method: 'Cash', ...pre },
     fields: [
+      { type: 'html', html: aiIntakeBar(), span: 2 },
       { section: 'Customer' },
       { name: 'custId', label: 'Customer', type: 'select', options: customerSelectOpts(), req: true, span: 2 },
       { name: 'newName', label: 'Full name', req: false, ph: 'e.g. Rafiq Ahmed' }, { name: 'newPhone', label: 'Phone', type: 'tel', ph: '01XXXXXXXXX' },
@@ -31,7 +32,7 @@ function openNewJob(pre = {}) {
     ],
     validate: v => { const e = {}; if (v.custId === '__new' && !v.newName) e.newName = 'Enter the customer name'; if (v.advance && v.estimate && v.advance > v.estimate) e.advance = 'More than the estimate'; const f = NJF, ie = f ? intakeErr(f) : ''; if (f) $('.ik-err', f).textContent = ie; if (ie) { e._ik = ie; if (!Object.keys(e).some(k => k !== '_ik')) $('.ik', f).scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; },
     onMount: (h, f) => {
-      bindIntake(f); NJF = f;
+      bindIntake(f); NJF = f; aiBindIntake(f);
       const dl = document.createElement('datalist'); dl.id = 'brandList'; dl.innerHTML = brands.map(b => `<option value="${b}">`).join(''); f.appendChild(dl); f.elements.brand.setAttribute('list', 'brandList');
       bindSvcPrice(f);
       const tog = () => { const on = f.elements.custId.value === '__new'; ['newName', 'newPhone'].forEach(n => $(`[data-f=${n}]`, f).style.display = on ? '' : 'none'); }; f.elements.custId.addEventListener('change', () => { tog(); if (f.elements.custId.value === '__new') f.elements.newName.focus(); }); tog();
@@ -140,7 +141,7 @@ function openJobDrawer(code) {
       return `${steps}${jobReadyHtml(j)}${jobQuoteHtml(j)}
       <div class="tiles"><div><small>Total</small><b>${money(t.total)}</b></div><div><small>Paid</small><b>${money(t.paid)}</b></div><div class="${t.due > 0 ? 'warn' : ''}"><small>Balance due</small><b>${money(t.due)}</b></div><div class="${isOverdue(j) ? 'bad' : ''}"><small>Promised</small><b>${fmtShort(j.due)}</b></div></div>
       <section class="dsec"><div class="dsec-h">Customer</div><div class="cust-row"><a class="cust-l" href="#/customers/${c.id || ''}">${avatar(c.name, 36)}<span><b>${esc(c.name)}</b><small>${esc(c.phone || 'No phone')}</small></span></a>${c.phone ? `<div class="cbtns"><a class="btn sm" href="tel:${esc(c.phone)}">${ic('phone', 13)}Call</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi ${c.name.split(' ')[0]}, your ${j.brand} ${j.model} (${j.code}) ${j.status === 'ready' ? 'is ready for pickup' : 'repair update: ' + JOB_ST[j.status].l} at ${DB.settings.shop}.${t.due > 0 ? ' Balance due: ' + money(t.due) : ''}`)}">WhatsApp</a></div>` : ''}</div></section>
-      ${jobWebHtml(j)}${jobReviewHtml(j)}${jobIntakeHtml(j)}
+      ${aiJobHtml(j)}${jobWebHtml(j)}${jobReviewHtml(j)}${jobIntakeHtml(j)}
       <section class="dsec"><div class="dsec-h">Device & job ${edit ? `<button class="lnk" data-a="edit">${ic('edit', 12)}Edit</button>` : ''}</div>${kvList([['Device', `${esc(j.brand)} ${esc(j.model)}`], ['Bag tag', `<span class="mono">#${esc(j.tag || '—')}</span>`], ['Service', jobSvcIds(j).map(id => svcCfg(id) ? esc(svcCfg(id).name) : '').filter(Boolean).join(', ') || '<span class="muted">Not linked</span>'], ['IMEI / serial', esc(j.imei) || '—'], ['Issue', esc(j.issue)], ['Accessories', esc(j.accessories) || '—'], ['Branch', esc(j.branch)], ['Received', fmtDate(j.createdAt)]])}
       <div class="inl"><label>Technician<select class="inp sm" data-jf="techId" ${edit ? '' : 'disabled'}><option value="">Unassigned</option>${opts(techs().map(u => [u.id, u.name]), j.techId)}</select></label><label>Priority<select class="inp sm" data-jf="priority" ${edit ? '' : 'disabled'}>${opts(Object.entries(PRIORITY).map(([k, v]) => [k, v.l]), j.priority)}</select></label><label>Promised date<input class="inp sm" type="date" data-jf="due" value="${j.due}" ${edit ? '' : 'disabled'}></label></div></section>
       <section class="dsec"><div class="dsec-h">Billing ${edit ? `<button class="lnk" data-a="charges">${ic('edit', 12)}Labor & discount</button>` : ''}</div>
@@ -163,6 +164,7 @@ function openJobDrawer(code) {
   h.el.addEventListener('click', e => {
     const j = J(); const s = e.target.closest('[data-step]'); if (s) return moveJob(j, s.dataset.step);
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'ai-msg') return aiMessage(j); if (a === 'ai-diag') return aiDiagnose(j); if (a === 'ai-reply') { const f = (DB.feedback || []).find(x => x.jobId === j.id); return f && aiReview(f); }
     if (a === 'intake') openIntake(j); if (a === 'remind') logReminder(j); if (a === 'pw') { const s = $('.ik-pw', h.el); const on = s.textContent === '••••'; s.textContent = on ? s.dataset.pw : '••••'; b.textContent = on ? 'Hide' : 'Show'; }
     if (a === 'edit') openEditJob(j); if (a === 'charges') openCharges(j); if (a === 'addpart') openAddPart(j); if (a === 'rmpart') { removeJobPart(j, b.dataset.id); changed(); }
     if (a === 'pay') openRecordPayment(j.invoiceId ? { invoice: invOf(j.invoiceId) } : { job: j }); if (a === 'invoice') openInvoice(j.invoiceId); if (a === 'q-send') openSendQuote(j); if (a === 'q-yes') quoteAnswer(j, true); if (a === 'q-no') quoteAnswer(j, false); if (a === 'fb-hide') { const f = DB.feedback.find(x => x.jobId === j.id); if (f) { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Review hidden from the website' : 'Review shown on the website'); } } if (a === 'reopen') { setJobStatus(j, 'received'); changed(); }
