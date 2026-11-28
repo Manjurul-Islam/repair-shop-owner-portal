@@ -97,7 +97,7 @@ PAGES.reviews = {
     const recentLow = low.slice().sort((x, y) => y.at - x.at).slice(0, 3);
     return `<div class="kpis rv-kpis">
         ${kpi('Average Rating', all.n ? all.avg.toFixed(1) + '<small> / 5</small>' : '—', all.n ? `From ${all.n} review${all.n === 1 ? '' : 's'} on the website` : 'No reviews yet')}
-        ${kpi('Last 30 Days', d30.length, d30.length ? `Average ${avg(d30).toFixed(1)}${p30.length ? ` · ${avg(d30) >= avg(p30) ? 'up' : 'down'} from ${avg(p30).toFixed(1)}` : ''}` : 'No new reviews')}
+        ${kpi('Last 30 Days', d30.length, d30.length ? `Average ${avg(d30).toFixed(1)}${p30.length ? ` <span class="rv-tr ${avg(d30) >= avg(p30) ? 'up' : 'down'}">${ic(avg(d30) >= avg(p30) ? 'trendUp' : 'trendDn', 13, 'tr-ic noduo')}from ${avg(p30).toFixed(1)}</span>` : ''}` : 'No new reviews')}
         ${kpi('Five Stars', F.length ? Math.round(five / F.length * 100) + '%' : '—', `${five} of ${F.length} reviews`)}
         ${kpi('Low Ratings', low.length, low.length ? '3 stars or lower' : 'Nothing below 4 stars', low.length ? 'bad-t' : '')}
       </div>

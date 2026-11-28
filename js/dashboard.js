@@ -4,7 +4,7 @@ function deltaHtml(cur, prev, invert = false, label = 'vs prev. period') {
   if (!prev && !cur) return `<span class="dl flat">— ${label}</span>`;
   if (!prev) return `<span class="dl flat">new ${label}</span>`;
   const p = (cur - prev) / Math.abs(prev) * 100; const up = p >= 0; const good = invert ? !up : up;
-  return `<span class="dl ${Math.abs(p) < .05 ? 'flat' : good ? 'up' : 'down'}"><b>${up ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%</b> ${label}</span>`;
+  return `<span class="dl ${Math.abs(p) < .05 ? 'flat' : good ? 'up' : 'down'}"><b>${ic(up ? 'trendUp' : 'trendDn', 14, 'tr-ic noduo')}${Math.abs(p).toFixed(1)}%</b> ${label}</span>`;
 }
 function smoothPath(pts) {
   const n = pts.length; if (n < 2) return pts.length ? `M${pts[0][0]} ${pts[0][1]}` : '';
