@@ -178,7 +178,7 @@
 @media (prefers-reduced-motion:no-preference){.exd-a{animation:exIn .7s var(--ease,ease) both}@keyframes exIn{from{stroke-dasharray:0 999}}}
 
 /* Invoice drawer */
-.doc.iv-doc{padding:0!important;border-radius:16px!important;overflow:hidden;border-color:#E6E9EF!important}
+.doc.iv-doc{padding:0!important;border-radius:16px!important;overflow:hidden;border-color:#E4E4E7!important}
 @media (max-width:639px){.iv-t th:nth-child(3),.iv-t td:nth-child(3){display:none}}
 
 /* Topbar: breathing room between notifications and the primary button */
