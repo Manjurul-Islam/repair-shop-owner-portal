@@ -219,7 +219,7 @@ PAGES.jobs = {
       emptyIcon: 'wrench', emptyTitle: 'No repair jobs yet', emptyMsg: 'Log the first device that comes in for repair.', emptyAction: '<button class="btn primary sm" data-newjob2>+ New Repair</button>'
     };
   },
-  render() { return `${pageHeader('Jobs', 'Every repair from intake to delivery.', `${segmented('jmode', [['list', 'List', 'list'], ['board', 'Board', 'kanban']], JV.mode)}<button class="btn primary" data-newjob2>${ic('plus', 15)}New Repair</button>`)}<div id="jobsView"></div>`; },
+  render() { return `${pageHeader('Jobs', 'Every repair from intake to delivery.', `${segmented('jmode', [['list', 'List', 'list'], ['board', 'Board', 'kanban']], JV.mode)}`)}<div id="jobsView"></div>`; },
   mount(root, arg) {
     this.root = root; this.draw();
     root.addEventListener('click', e => {
