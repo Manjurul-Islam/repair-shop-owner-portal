@@ -22,7 +22,7 @@ const Shell = {
       <div class="main">
         <header class="tb"><button class="icon-btn mob-menu" data-menu aria-label="Open menu">${ic('menu', 18)}</button>
           <button class="cmdk" data-search>${ic('search', 15)}<span>Search repairs, customers, parts…</span><kbd>⌘K</kbd></button>
-          <div class="tb-r"><button class="tb-ask" data-ask aria-label="Ask AI about your shop" title="Ask about your shop (answers from your records)"><svg class="ic tb-ask-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="aiG" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#275FCE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><g class="tb-ask-fill">${ICONS.sparkle}</g></svg><span>Ask AI</span></button><span class="tb-sep" aria-hidden="true"></span><button class="icon-btn bell" data-bell aria-label="Notifications">${ic('bell', 18)}<b class="dot" id="bellDot" hidden></b></button><button class="btn primary tb-new" data-newjob>${ic('plus', 18)}<span>New Repair</span></button></div></header>
+          <div class="tb-r"><button class="tb-ask" data-ask aria-label="Ask AI about your shop" title="Ask about your shop (answers from your records)"><svg class="ic tb-ask-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="aiG" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#275FCE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><g class="tb-ask-fill">${ICONS.aiBeautify}</g></svg><span>Ask AI</span></button><span class="tb-sep" aria-hidden="true"></span><button class="icon-btn bell" data-bell aria-label="Notifications">${ic('bell', 18)}<b class="dot" id="bellDot" hidden></b></button><button class="btn primary tb-new" data-newjob>${ic('plus', 18)}<span>New Repair</span></button></div></header>
         <main class="sheet" id="sheet"><div id="view" class="view"></div></main>
       </div></div>`;
     $('#app').addEventListener('click', e => {
@@ -82,11 +82,11 @@ function openPalette() {
   $('#layer').appendChild(wrap); const h = { el: wrap, closed: false, close() { if (h.closed) return; h.closed = true; STACK.splice(STACK.indexOf(h), 1); wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 160); } };
   STACK.push(h); requestAnimationFrame(() => wrap.classList.add('in'));
   const input = $('input', wrap), list = $('.pal-list', wrap); let items = [], sel = 0;
-  const acts = [...(isMgr() && AI.enabled('ask') ? [['Ask about your shop', 'sparkle', () => aiAsk()]] : []), ['New repair job', 'plus', () => openNewJob()], ['Add customer', 'user', () => openCustomerForm()], ['New sale (POS)', 'receipt', () => go('sales')], ['Add expense', 'wallet', () => openExpenseForm()], ['Add inventory item', 'package', () => openItemForm()]].filter(a => !(a[0] === 'Add expense' && !canSee('expenses')) && !(a[0] === 'New sale (POS)' && !canSee('sales')));
+  const acts = [...(isMgr() && AI.enabled('ask') ? [['Ask about your shop', 'aiBeautify', () => aiAsk()]] : []), ['New repair job', 'plus', () => openNewJob()], ['Add customer', 'user', () => openCustomerForm()], ['New sale (POS)', 'receipt', () => go('sales')], ['Add expense', 'wallet', () => openExpenseForm()], ['Add inventory item', 'package', () => openItemForm()]].filter(a => !(a[0] === 'Add expense' && !canSee('expenses')) && !(a[0] === 'New sale (POS)' && !canSee('sales')));
   const build = q => {
     q = q.trim().toLowerCase(); const out = []; const m = (...s) => !q || s.join(' ').toLowerCase().includes(q);
     const sec = (t, arr) => arr.length && out.push({ sec: t }, ...arr);
-    if (q && isMgr() && AI.enabled('ask') && (/\?$/.test(q) || /^(how|what|which|who|when|why|show|list)\b/.test(q))) out.push({ sec: 'Ask' }, { l: `Ask: ${input.value.trim()}`, s: 'Answer from your records', i: 'sparkle', fn: () => aiAsk(input.value.trim()) });
+    if (q && isMgr() && AI.enabled('ask') && (/\?$/.test(q) || /^(how|what|which|who|when|why|show|list)\b/.test(q))) out.push({ sec: 'Ask' }, { l: `Ask: ${input.value.trim()}`, s: 'Answer from your records', i: 'aiBeautify', fn: () => aiAsk(input.value.trim()) });
     sec('Quick actions', acts.filter(a => m(a[0])).map(a => ({ l: a[0], i: a[1], fn: a[2] })));
     sec('Pages', NAV.filter(n => canSee(n.k) && m(n.l)).map(n => ({ l: n.l, i: n.i, fn: () => go(n.k) })));
     if (q) {

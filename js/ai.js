@@ -47,7 +47,7 @@ const aiDigits = s => String(s || '').replace(/\D/g, '');
 const aiPhone = s => { const d = aiDigits(s); const m = d.match(/(01[3-9]\d{8})$/); return m ? m[1] : ''; };
 const aiFirst = n => String(n || '').trim().split(/\s+/)[0] || 'there';
 const aiDev = j => `${j.brand} ${j.model}`.trim();
-const aiBadge = () => `<span class="ai-mode ${AI.live() ? 'on' : ''}">${ic(AI.live() ? 'sparkle' : 'zap', 13, 'noduo')}${esc(AI.label())}</span>`;
+const aiBadge = () => `<span class="ai-mode ${AI.live() ? 'on' : ''}">${ic(AI.live() ? 'aiBeautify' : 'zap', 13, 'noduo')}${esc(AI.label())}</span>`;
 function aiLangSeg(name, v) { return `<div class="seg ai-lang" data-seg="${name}">${[['en', 'English'], ['bn', 'বাংলা'], ['both', 'Both']].map(([k, l]) => `<button type="button" class="${v === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}</div>`; }
 const WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -132,7 +132,7 @@ function aiApplyIntake(f, r) {
 function aiIntakeBar() {
   if (!AI.enabled('intake') && !AI.enabled('photo')) return '';
   return `<div class="ai-q" data-ai-intake>
-    <div class="ai-q-h"><b>${ic('sparkle', 15)}Quick Fill</b><span class="ai-q-mode"></span></div>
+    <div class="ai-q-h"><b>${ic('aiBeautify', 15)}Quick Fill</b><span class="ai-q-mode"></span></div>
     <div class="ai-q-box"><textarea class="inp" rows="2" data-ai-text placeholder="e.g. Rafiq 017…, iPhone 13, cracked screen, original, tomorrow" aria-label="Describe the repair in one line"></textarea>
       <div class="ai-q-tools">${AI.enabled('photo') ? `<button type="button" class="icon-btn" data-ai-photo aria-label="Fill from a photo" title="Fill from a photo">${ic('camera', 17)}</button>` : ''}<button type="button" class="icon-btn" data-ai-mic aria-label="Dictate" title="Dictate">${ic('mic', 17)}</button><button type="button" class="btn sm primary" data-ai-fill>Fill Form</button></div></div>
     <input type="file" accept="image/*" capture="environment" data-ai-file hidden>
@@ -379,7 +379,7 @@ function aiSnapshot() {
 function aiAsk(initial) {
   if (!isMgr()) { toast('Only owners and managers can ask about the business', { tone: 'err' }); return; }
   const h = modal({ title: 'Ask About Your Shop', sub: 'Answers come from your own records. Nothing is changed.', size: 'lg', cls: 'ai-modal ai-ask-m',
-    body: `<div class="ai-ask"><form class="ai-ask-f"><span class="ai-ask-ic">${ic('sparkle', 18)}</span><input class="inp" type="text" placeholder="Ask about jobs, stock, money…" aria-label="Question" autocomplete="off"><button class="btn primary" type="submit">Ask</button></form>
+    body: `<div class="ai-ask"><form class="ai-ask-f"><span class="ai-ask-ic">${ic('aiBeautify', 18)}</span><input class="inp" type="text" placeholder="Ask about jobs, stock, money…" aria-label="Question" autocomplete="off"><button class="btn primary" type="submit">Ask</button></form>
       <div class="ai-chips">${AI_ASK_SAMPLES.map(s => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div><div class="ai-answers" aria-live="polite"></div><div class="ai-badge-row">${aiBadge()}</div></div>` });
   const inp = h.q('.ai-ask-f input'), list = h.q('.ai-answers');
   const ask = async q => {
