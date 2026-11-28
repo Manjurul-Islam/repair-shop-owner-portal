@@ -148,7 +148,8 @@ function openJobDrawer(code) {
         ${edit ? `<button class="btn sm" data-a="addpart">${ic('plus', 13)}Add part</button>` : ''}</section>
       <section class="dsec"><div class="dsec-h">Payments ${j.status !== 'cancelled' && t.due > 0 ? `<button class="lnk" data-a="pay">${ic('plus', 12)}Record payment</button>` : ''}</div>${pays.length ? pays.map(p => `<div class="prow"><span>${fmtShort(p.date)} · ${esc(p.method)}<small>${esc(p.note)}</small></span><b class="${p.amount < 0 ? 'neg' : ''}">${money(p.amount)}</b></div>`).join('') : '<p class="muted">No payments recorded.</p>'}${inv ? `<button class="btn sm" data-a="invoice">${ic('file', 13)}View invoice ${inv.code}</button>` : ''}</section>
       <section class="dsec"><div class="dsec-h">Internal notes</div><textarea class="inp" rows="3" data-jf="notes" placeholder="Diagnosis findings, customer requests…">${esc(j.notes)}</textarea></section>
-      <section class="dsec"><div class="dsec-h">Timeline</div><div class="tl">${[...j.timeline].reverse().map(e => `<div class="tl-i"><i></i><span><b>${esc(e.text)}</b><small>${fmtTs(e.ts)}${e.by && userOf(e.by) ? ' · ' + esc(userOf(e.by).name) : ''}</small></span></div>`).join('')}</div></section>`;
+      <section class="dsec"><div class="dsec-h">Timeline</div>${timelineHtml([...j.timeline].reverse().map(e => ({ text: e.text, meta: fmtTs(e.ts) + (e.by && userOf(e.by) ? ' · ' + esc(userOf(e.by).name) : '') })))}</section>
+`;
     },
     actions: () => {
       const j = J(), a = [{ label: 'Print slip', icon: 'printer', fn: () => printSlip(J()) }];

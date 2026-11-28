@@ -78,9 +78,8 @@ PAGES.reviews = {
       cols: [
         { k: 'at', label: 'Date', sort: f => f.at, render: f => fmtShort(iso(f.at)), csv: f => iso(f.at) },
         { k: 'name', label: 'Customer & job', sort: f => f.name, render: f => `<div class="ident">${avatar(f.name, 30)}<div><b>${esc(f.name)}</b><small>${esc(f.code)} · ${esc(f.model)}</small></div></div>`, csv: f => f.name + ' / ' + f.code },
-        { k: 'rating', label: 'Rating', sort: f => f.rating, render: f => stars(f.rating), csv: f => f.rating },
-        { k: 'text', label: 'Comment', hide: 'md', render: f => f.text ? `<span class="clip">${esc(f.text)}</span>` : '<span class="muted">—</span>', csv: f => f.text },
-        { k: 'svc', label: 'Service', hide: 'lg', render: f => esc((f.svcIds || []).map(id => (svcCfg(id) || {}).name).filter(Boolean).join(', ') || '—') },
+        { k: 'rating', label: 'Rating', sort: f => f.rating, render: f => `<span class="rv-rt">${stars(f.rating)}<b>${f.rating}.0</b></span>`, csv: f => f.rating },
+        { k: 'text', label: 'Review', hide: 'md', render: f => `<div class="rv-c">${f.text ? `<p>${esc(f.text)}</p>` : '<p class="muted">No comment left</p>'}<small>${esc((f.svcIds || []).map(id => (svcCfg(id) || {}).name).filter(Boolean).join(', ') || '—')}</small></div>`, csv: f => f.text },
         { k: 'st', label: 'Website', sort: f => f.hidden ? 1 : 0, render: f => f.hidden ? pill('Hidden', 'grey') : pill('Shown', 'green'), csv: f => f.hidden ? 'hidden' : 'shown' }
       ],
       onRow: id => { const f = byId(DB.feedback, id); const j = f && jobOf(f.jobId); if (j) go('jobs/' + j.code); },
@@ -89,12 +88,31 @@ PAGES.reviews = {
     };
   },
   summary() {
-    const all = ratingOf(), svcs = DB.settings.services.filter(s => s.web && s.id !== 'diag');
-    return `<div class="rv-sum"><section class="card pad rv-score"><small>Shown on your website</small><b>${all.n ? all.avg.toFixed(1) : '—'}</b>${all.n ? stars(Math.round(all.avg)) : ''}<p>${all.n} review${all.n === 1 ? '' : 's'} · ${(DB.feedback || []).filter(f => f.hidden).length} hidden</p><ul>${all.dist.map((p, i) => `<li><span>${5 - i}</span><i><em style="width:${p}%"></em></i><small>${p}%</small></li>`).join('')}</ul></section>
-      <section class="card pad rv-svc"><div class="card-h0"><b>By service</b><small>Each repair page on the website shows its own rating</small></div><table class="mini-t"><tbody>${svcs.map(s => { const r = ratingOf(s.id); return `<tr><td>${esc(s.name)}</td><td class="r">${r.n ? `<b>${r.avg.toFixed(1)}</b> ★` : '<span class="muted">No reviews yet</span>'}</td><td class="r muted">${r.n || ''}</td></tr>`; }).join('')}</tbody></table></section></div>`;
+    const all = ratingOf(), F = DB.feedback || [], svcs = DB.settings.services.filter(s => s.web && s.id !== 'diag');
+    const now = Date.now(), d30 = F.filter(f => now - f.at < 30 * 864e5), p30 = F.filter(f => now - f.at >= 30 * 864e5 && now - f.at < 60 * 864e5);
+    const avg = l => l.length ? l.reduce((s, f) => s + f.rating, 0) / l.length : 0, low = F.filter(f => f.rating <= 3), five = F.filter(f => f.rating === 5).length;
+    const cnt = [5, 4, 3, 2, 1].map(r => F.filter(f => !f.hidden && f.rating === r).length), mx = Math.max(1, ...cnt);
+    const kpi = (l, v, foot, tone) => `<div class="kpi"><div class="kpi-l">${l}</div><div class="kpi-v ${tone || ''}">${v}</div><div class="kpi-foot">${foot}</div></div>`;
+    const svcRows = svcs.map(s => ({ s, r: ratingOf(s.id) })).sort((x, y) => (y.r.n ? y.r.avg : -1) - (x.r.n ? x.r.avg : -1));
+    const recentLow = low.slice().sort((x, y) => y.at - x.at).slice(0, 3);
+    return `<div class="kpis rv-kpis">
+        ${kpi('Average Rating', all.n ? all.avg.toFixed(1) + '<small> / 5</small>' : '—', all.n ? `From ${all.n} review${all.n === 1 ? '' : 's'} on the website` : 'No reviews yet')}
+        ${kpi('Last 30 Days', d30.length, d30.length ? `Average ${avg(d30).toFixed(1)}${p30.length ? ` · ${avg(d30) >= avg(p30) ? 'up' : 'down'} from ${avg(p30).toFixed(1)}` : ''}` : 'No new reviews')}
+        ${kpi('Five Stars', F.length ? Math.round(five / F.length * 100) + '%' : '—', `${five} of ${F.length} reviews`)}
+        ${kpi('Low Ratings', low.length, low.length ? '3 stars or lower' : 'Nothing below 4 stars', low.length ? 'bad-t' : '')}
+      </div>
+      <div class="rv-grid">
+        <section class="card rv-dist"><div class="card-h"><div><h3>Rating Breakdown</h3><p>How customers rated their repair</p></div></div>
+          <div class="rv-score"><b>${all.n ? all.avg.toFixed(1) : '—'}</b><span>${stars(Math.round(all.avg || 0))}<small>${all.n} review${all.n === 1 ? '' : 's'}${F.filter(f => f.hidden).length ? ` · ${F.filter(f => f.hidden).length} hidden` : ''}</small></span></div>
+          <ul class="rv-bars">${cnt.map((c, i) => `<li><span>${5 - i}<i aria-hidden="true">★</i></span><em><i style="width:${c / mx * 100}%"></i></em><small>${c}</small></li>`).join('')}</ul></section>
+        <section class="card rv-svc"><div class="card-h"><div><h3>By Service</h3><p>Each repair page on the website shows its own rating</p></div></div>
+          <ul class="rv-sl">${svcRows.map(({ s, r }) => `<li><span class="rv-sn">${esc(s.name)}</span><em aria-hidden="true"><i style="width:${r.n ? r.avg / 5 * 100 : 0}%"></i></em><b>${r.n ? r.avg.toFixed(1) : '—'}</b><small>${r.n ? r.n + ' review' + (r.n === 1 ? '' : 's') : 'None yet'}</small></li>`).join('')}</ul></section>
+        <section class="card rv-low"><div class="card-h"><div><h3>Needs Follow-up</h3><p>Latest low ratings. Call the customer back</p></div></div>
+          ${recentLow.length ? `<div class="rv-ll">${recentLow.map(f => `<button type="button" class="rv-li" data-rvjob="${esc(f.jobId)}"><span class="rv-lt"><b>${esc(f.name)}</b>${stars(f.rating)}</span><p>${f.text ? esc(f.text) : '<span class="muted">No comment left</span>'}</p><small>${esc(f.code)} · ${esc(f.model)} · ${fmtShort(iso(f.at))}</small></button>`).join('')}</div>` : `<div class="rv-ok">${ic('check', 18)}<b>All caught up</b><small>No review below 4 stars.</small></div>`}</section>
+      </div>`;
   },
-  render() { return `${pageHeader('Reviews', 'Ratings customers leave after collecting a repair. These are the exact numbers your website shows.', `<a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 15)}View website</a>`)}<div id="rvSum"></div><div id="rvView"></div>`; },
-  mount(root) { this.root = root; $('#rvSum', root).innerHTML = this.summary(); this.c = this.cfg(); $('#rvView', root).innerHTML = listHtml(this.c); listMount(this.c); },
+  render() { return `${pageHeader('Reviews', 'Ratings customers leave after collecting a repair. Your website shows these exact numbers.', `<a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 15)}View website</a>`)}<div id="rvSum"></div><div id="rvView"></div>`; },
+  mount(root) { this.root = root; $('#rvSum', root).innerHTML = this.summary(); root.addEventListener('click', e => { const b = e.target.closest('[data-rvjob]'); if (b) { const j = jobOf(b.dataset.rvjob); j && go('jobs/' + j.code); } }); this.c = this.cfg(); $('#rvView', root).innerHTML = listHtml(this.c); listMount(this.c); },
   refresh() { if (!this.root) return; $('#rvSum', this.root).innerHTML = this.summary(); this.c.redraw(); }, onArg() { }
 };
 
