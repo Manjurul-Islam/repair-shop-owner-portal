@@ -5,7 +5,8 @@
    online bookings, customer quote approval and customer reviews.
    Data contract lives in js/shopcfg.js (shared with site/).
    ============================================================================= */
-const stars = r => `<span class="stars-t" aria-label="${r} out of 5">${'★'.repeat(r)}<i>${'★'.repeat(5 - r)}</i></span>`;
+const STAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.2l2.36 4.78 5.27.77-3.81 3.72.9 5.25L10 14.24l-4.72 2.48.9-5.25L2.37 7.75l5.27-.77z"/></svg>';
+const stars = (r, cls = '') => `<span class="rx-stars ${cls}" role="img" aria-label="${r} out of 5 stars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(r) ? 'on' : ''}">${STAR_SVG}</i>`).join('')}</span>`;
 const svcOpts = () => [['', 'Other / not sure yet'], ...DB.settings.services.map(s => [s.id, s.name + (s.web ? '' : ' (hidden on website)')])];
 const slotText = s => s ? `${fmtDate(s.date)} · ${s.time}` : '—';
 
@@ -72,47 +73,57 @@ function jobReviewHtml(j) {
 PAGES.reviews = {
   cfg() {
     return {
-      id: 'reviews', csvName: 'reviews', searchPh: 'Search reviews…', sort: 'at', dir: 'desc', rows: () => DB.feedback, search: f => `${f.name} ${f.code} ${f.text} ${f.model}`,
-      tabs: [{ k: 'all', l: 'All' }, { k: 'live', l: 'On website', fn: f => !f.hidden }, { k: 'hidden', l: 'Hidden', fn: f => f.hidden }, { k: 'low', l: '3★ or lower', fn: f => f.rating <= 3 }],
+      id: 'reviews', csvName: 'reviews', searchPh: 'Search name, job or comment…', sort: 'at', dir: 'desc', rows: () => DB.feedback, search: f => `${f.name} ${f.code} ${f.text} ${f.model}`,
+      tabs: [{ k: 'all', l: 'All' }, { k: 'live', l: 'On Website', fn: f => !f.hidden }, { k: 'hidden', l: 'Hidden', fn: f => f.hidden }, { k: 'low', l: '3 Stars Or Lower', fn: f => f.rating <= 3 }, { k: 'noreply', l: 'No Reply', fn: f => !f.reply }],
       filters: [{ k: 'svc', l: 'All services', opts: () => DB.settings.services.map(s => [s.id, s.name]), fn: (f, v) => (f.svcIds || []).includes(v) }],
       cols: [
-        { k: 'at', label: 'Date', sort: f => f.at, render: f => fmtShort(iso(f.at)), csv: f => iso(f.at) },
-        { k: 'name', label: 'Customer & job', sort: f => f.name, render: f => `<div class="ident">${avatar(f.name, 30)}<div><b>${esc(f.name)}</b><small>${esc(f.code)} · ${esc(f.model)}</small></div></div>`, csv: f => f.name + ' / ' + f.code },
-        { k: 'rating', label: 'Rating', sort: f => f.rating, render: f => `<span class="rv-rt">${stars(f.rating)}<b>${f.rating}.0</b></span>`, csv: f => f.rating },
-        { k: 'text', label: 'Review', hide: 'md', render: f => `<div class="rv-c">${f.text ? `<p>${esc(f.text)}</p>` : '<p class="muted">No comment left</p>'}<small>${esc((f.svcIds || []).map(id => (svcCfg(id) || {}).name).filter(Boolean).join(', ') || '—')}</small></div>`, csv: f => f.text },
+        { k: 'name', label: 'Customer & Job', sort: f => f.name, render: f => `<div class="ident">${avatar(f.name, 32)}<div><b>${esc(f.name)}</b><small>${esc(f.code)} · ${esc(f.model)}</small></div></div>`, csv: f => f.name + ' / ' + f.code },
+        { k: 'rating', label: 'Rating', sort: f => f.rating, render: f => `<span class="rx-rt ${f.rating <= 3 ? 'low' : ''}">${stars(f.rating)}<b>${f.rating}.0</b></span>`, csv: f => f.rating },
+        { k: 'text', label: 'Review', hide: 'md', render: f => `<div class="rx-c">${f.text ? `<p>${esc(f.text)}</p>` : '<p class="rx-none">No comment left</p>'}<div class="rx-meta">${(f.svcIds || []).map(id => (svcCfg(id) || {}).name).filter(Boolean).map(n => `<span class="rx-tag">${esc(n)}</span>`).join('')}${f.reply ? `<span class="rx-replied">${ic('chat', 14)}Replied</span>` : ''}</div></div>`, csv: f => f.text },
+        { k: 'at', label: 'Date', sort: f => f.at, render: f => `<span class="rx-d">${fmtShort(iso(f.at))}</span>`, csv: f => iso(f.at) },
         { k: 'st', label: 'Website', sort: f => f.hidden ? 1 : 0, render: f => f.hidden ? pill('Hidden', 'grey') : pill('Shown', 'green'), csv: f => f.hidden ? 'hidden' : 'shown' }
       ],
       onRow: id => { const f = byId(DB.feedback, id); const j = f && jobOf(f.jobId); if (j) go('jobs/' + j.code); },
-      menu: f => [...(AI.enabled('review') ? [{ l: f.reply ? 'Edit reply' : 'Draft reply', i: 'chat', fn: () => aiReview(f) }] : []), { l: 'Open job', i: 'eye', fn: () => { const j = jobOf(f.jobId); j && go('jobs/' + j.code); } }, { l: f.hidden ? 'Show on website' : 'Hide from website', i: f.hidden ? 'eye' : 'eyeoff', fn: () => { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Hidden from the website' : 'Shown on the website'); } }],
-      emptyIcon: 'star', emptyTitle: 'No reviews yet', emptyMsg: 'Customers can rate a repair from their tracking page or account once it’s collected.'
+      menu: f => [...(AI.enabled('review') ? [{ l: f.reply ? 'Edit Reply' : 'Draft Reply', i: 'chat', fn: () => aiReview(f) }] : []), { l: 'Open Job', i: 'eye', fn: () => { const j = jobOf(f.jobId); j && go('jobs/' + j.code); } }, { l: f.hidden ? 'Show On Website' : 'Hide From Website', i: f.hidden ? 'eye' : 'eyeoff', fn: () => { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Hidden from the website' : 'Shown on the website'); } }],
+      emptyIcon: 'star', emptyTitle: 'No reviews here', emptyMsg: 'Customers can rate a repair from their tracking page or account once it is collected.'
     };
   },
   summary() {
     const all = ratingOf(), F = DB.feedback || [], svcs = DB.settings.services.filter(s => s.web && s.id !== 'diag');
     const now = Date.now(), d30 = F.filter(f => now - f.at < 30 * 864e5), p30 = F.filter(f => now - f.at >= 30 * 864e5 && now - f.at < 60 * 864e5);
     const avg = l => l.length ? l.reduce((s, f) => s + f.rating, 0) / l.length : 0, low = F.filter(f => f.rating <= 3), five = F.filter(f => f.rating === 5).length;
-    const cnt = [5, 4, 3, 2, 1].map(r => F.filter(f => !f.hidden && f.rating === r).length), mx = Math.max(1, ...cnt);
-    const kpi = (l, v, foot, tone) => `<div class="kpi"><div class="kpi-l">${l}</div><div class="kpi-v ${tone || ''}">${v}</div><div class="kpi-foot">${foot}</div></div>`;
+    const vis = F.filter(f => !f.hidden), cnt = [5, 4, 3, 2, 1].map(r => vis.filter(f => f.rating === r).length), tot = Math.max(1, vis.length);
+    const hidden = F.length - vis.length, replied = F.filter(f => f.reply).length, open = low.filter(f => !f.reply).sort((x, y) => y.at - x.at);
     const svcRows = svcs.map(s => ({ s, r: ratingOf(s.id) })).sort((x, y) => (y.r.n ? y.r.avg : -1) - (x.r.n ? x.r.avg : -1));
-    const recentLow = low.slice().sort((x, y) => y.at - x.at).slice(0, 3);
-    return `<div class="kpis rv-kpis">
-        ${kpi('Average Rating', all.n ? all.avg.toFixed(1) + '<small> / 5</small>' : '—', all.n ? `From ${all.n} review${all.n === 1 ? '' : 's'} on the website` : 'No reviews yet')}
-        ${kpi('Last 30 Days', d30.length, d30.length ? `Average ${avg(d30).toFixed(1)}${p30.length ? ` <span class="rv-tr ${avg(d30) >= avg(p30) ? 'up' : 'down'}">${ic(avg(d30) >= avg(p30) ? 'trendUp' : 'trendDn', 13, 'tr-ic noduo')}from ${avg(p30).toFixed(1)}</span>` : ''}` : 'No new reviews')}
-        ${kpi('Five Stars', F.length ? Math.round(five / F.length * 100) + '%' : '—', `${five} of ${F.length} reviews`)}
-        ${kpi('Low Ratings', low.length, low.length ? '3 stars or lower' : 'Nothing below 4 stars', low.length ? 'bad-t' : '')}
+    const tr = d30.length && p30.length ? (() => { const up = avg(d30) >= avg(p30); return `<span class="rx-trend ${up ? 'up' : 'down'}">${ic(up ? 'trendUp' : 'trendDn', 14, 'noduo')}<span>${up ? 'Up' : 'Down'} from ${avg(p30).toFixed(1)}</span></span>`; })() : '';
+    const stat = (l, v, foot, tone = '') => `<div class="rx-stat"><dt>${l}</dt><dd class="rx-sv ${tone}">${v}</dd><dd class="rx-sf">${foot}</dd></div>`;
+    const phoneOf = f => { const j = jobOf(f.jobId), c = j && custOf(j.custId); return c && c.phone ? c.phone : ''; };
+    const fu = f => { const ph = phoneOf(f); return `<li class="rx-fu"><div class="rx-fu-t">${avatar(f.name, 32)}<div class="rx-fu-n"><b>${esc(f.name)}</b><small>${esc(f.code)} · ${esc(f.model)}</small></div><span class="rx-rt low">${stars(f.rating)}<b>${f.rating}.0</b></span></div>
+      <p class="${f.text ? '' : 'rx-none'}">${f.text ? esc(f.text) : 'No comment left'}</p>
+      <div class="rx-fu-a"><span class="rx-d">${fmtShort(iso(f.at))}</span><span class="grow"></span>${ph ? `<a class="btn sm" href="tel:${esc(ph.replace(/[^\d+]/g, ''))}" aria-label="Call ${esc(f.name)}">${ic('phone', 16)}Call</a>` : ''}${AI.enabled('review') ? `<button type="button" class="btn sm" data-rvreply="${f.id}" aria-label="Draft a reply to ${esc(f.name)}">${ic('chat', 16)}Draft Reply</button>` : ''}<button type="button" class="btn sm ghost" data-rvjob="${esc(f.jobId)}" aria-label="Open job ${esc(f.code)}">Open Job</button></div></li>`; };
+    return `<section class="card rx-ov" aria-labelledby="rxOvT"><h2 class="sr" id="rxOvT">Rating summary</h2>
+        <div class="rx-score"><p class="rx-big"><b>${all.n ? all.avg.toFixed(1) : '–'}</b><span>out of 5</span></p>${stars(all.avg || 0, 'lg')}<p class="rx-n">${all.n} review${all.n === 1 ? '' : 's'} on the website${hidden ? ` · ${hidden} hidden` : ''}</p></div>
+        <div class="rx-dist"><h3 id="rxDistT">Rating Breakdown</h3><ul aria-labelledby="rxDistT">${cnt.map((c, i) => { const p = Math.round(c / tot * 100); return `<li><span class="rx-dl">${5 - i} star${i === 4 ? '' : 's'}</span><span class="rx-bar" role="presentation"><i style="width:${p}%"></i></span><span class="rx-dc"><b>${c}</b><small>${p}%</small></span></li>`; }).join('')}</ul></div>
+        <dl class="rx-stats">${stat('Last 30 Days', d30.length, d30.length ? `Average ${avg(d30).toFixed(1)} ${tr}` : 'No new reviews')}${stat('Five Stars', F.length ? Math.round(five / F.length * 100) + '%' : '–', `${five} of ${F.length} reviews`)}${stat('Replied', F.length ? Math.round(replied / F.length * 100) + '%' : '–', `${replied} of ${F.length} reviews`)}</dl>
+      </section>
+      <div class="rx-grid">
+        <section class="card rx-low" aria-labelledby="rxLowT"><div class="rx-h"><div><h3 id="rxLowT">Needs Follow-Up ${open.length ? `<span class="cnt bad">${open.length}<span class="sr"> waiting</span></span>` : ''}</h3><p>Ratings of 3 stars or lower without a reply. Call the customer, then reply.</p></div></div>
+          ${open.length ? `<ul class="rx-ful">${open.slice(0, 3).map(fu).join('')}</ul>${open.length > 3 ? `<button type="button" class="rx-more" data-rvtab="low">View all ${open.length} ${ic('arrow', 14)}</button>` : ''}` : `<div class="rx-ok"><span>${ic('check', 18)}</span><b>All caught up</b><small>Every low rating has a reply.</small></div>`}</section>
+        <section class="card rx-svc" aria-labelledby="rxSvcT"><div class="rx-h"><div><h3 id="rxSvcT">By Service</h3><p>Each repair page on the website shows its own rating.</p></div></div>
+          <ul class="rx-sl">${svcRows.map(({ s, r }) => `<li class="${r.n && r.avg < 4.5 ? 'warn' : ''}"><span class="rx-sn">${esc(s.name)}</span><span class="rx-bar" role="presentation"><i style="width:${r.n ? r.avg / 5 * 100 : 0}%"></i></span><span class="rx-sa">${r.n ? `<b>${r.avg.toFixed(1)}</b><span class="sr"> out of 5,</span>` : '<b>–</b>'}<small>${r.n ? r.n + ' review' + (r.n === 1 ? '' : 's') : 'None yet'}</small></span></li>`).join('')}</ul></section>
       </div>
-      <div class="rv-grid">
-        <section class="card rv-dist"><div class="card-h"><div><h3>Rating Breakdown</h3><p>How customers rated their repair</p></div></div>
-          <div class="rv-score"><b>${all.n ? all.avg.toFixed(1) : '—'}</b><span>${stars(Math.round(all.avg || 0))}<small>${all.n} review${all.n === 1 ? '' : 's'}${F.filter(f => f.hidden).length ? ` · ${F.filter(f => f.hidden).length} hidden` : ''}</small></span></div>
-          <ul class="rv-bars">${cnt.map((c, i) => `<li><span>${5 - i}<i aria-hidden="true">★</i></span><em><i style="width:${c / mx * 100}%"></i></em><small>${c}</small></li>`).join('')}</ul></section>
-        <section class="card rv-svc"><div class="card-h"><div><h3>By Service</h3><p>Each repair page on the website shows its own rating</p></div></div>
-          <ul class="rv-sl">${svcRows.map(({ s, r }) => `<li><span class="rv-sn">${esc(s.name)}</span><em aria-hidden="true"><i style="width:${r.n ? r.avg / 5 * 100 : 0}%"></i></em><b>${r.n ? r.avg.toFixed(1) : '—'}</b><small>${r.n ? r.n + ' review' + (r.n === 1 ? '' : 's') : 'None yet'}</small></li>`).join('')}</ul></section>
-        <section class="card rv-low"><div class="card-h"><div><h3>Needs Follow-up</h3><p>Latest low ratings. Call the customer back</p></div></div>
-          ${recentLow.length ? `<div class="rv-ll">${recentLow.map(f => `<button type="button" class="rv-li" data-rvjob="${esc(f.jobId)}"><span class="rv-lt"><b>${esc(f.name)}</b>${stars(f.rating)}</span><p>${f.text ? esc(f.text) : '<span class="muted">No comment left</span>'}</p><small>${esc(f.code)} · ${esc(f.model)} · ${fmtShort(iso(f.at))}</small></button>`).join('')}</div>` : `<div class="rv-ok">${ic('check', 18)}<b>All caught up</b><small>No review below 4 stars.</small></div>`}</section>
-      </div>`;
+      <h2 class="rx-lh" id="rxAllT">All Reviews</h2>`;
   },
-  render() { return `${pageHeader('Reviews', 'Ratings customers leave after collecting a repair. Your website shows these exact numbers.', `<a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 15)}View website</a>`)}<div id="rvSum"></div><div id="rvView"></div>`; },
-  mount(root) { this.root = root; $('#rvSum', root).innerHTML = this.summary(); root.addEventListener('click', e => { const b = e.target.closest('[data-rvjob]'); if (b) { const j = jobOf(b.dataset.rvjob); j && go('jobs/' + j.code); } }); this.c = this.cfg(); $('#rvView', root).innerHTML = listHtml(this.c); listMount(this.c); },
+  render() { return `${pageHeader('Reviews', '', `<a class="btn" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 18)}View Website</a>`)}<div id="rvSum"></div><div id="rvView" aria-labelledby="rxAllT" role="region"></div>`; },
+  mount(root) {
+    this.root = root; $('#rvSum', root).innerHTML = this.summary();
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-rvjob]'); if (b) { const j = jobOf(b.dataset.rvjob); j && go('jobs/' + j.code); return; }
+      const r = e.target.closest('[data-rvreply]'); if (r) { const f = byId(DB.feedback, r.dataset.rvreply); f && aiReview(f); return; }
+      const t = e.target.closest('[data-rvtab]'); if (t) { const tab = $(`#rvView [data-tab="${t.dataset.rvtab}"], #rvView [data-lvtab="${t.dataset.rvtab}"]`, root); tab && tab.click(); $('#rvView', root).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    this.c = this.cfg(); $('#rvView', root).innerHTML = listHtml(this.c); listMount(this.c);
+  },
   refresh() { if (!this.root) return; $('#rvSum', this.root).innerHTML = this.summary(); this.c.redraw(); }, onArg() { }
 };
 
