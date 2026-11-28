@@ -12,7 +12,16 @@ This is a front-end prototype: swap `LS` + `save()` in `js/core.js` for an API t
 
 Files: core (utils/icons/store) · ui (modal/drawer/forms/list view) · domain (business rules, analytics, seed) ·
 auth · shell (nav, ⌘K, notifications) · dashboard · jobs · customers · stock (inventory/purchases/suppliers) ·
-sales (POS/invoices) · finance (expenses/warranty) · admin (staff/settings) · main (router/boot)
+sales (POS/invoices) · finance (expenses/warranty) · admin (staff/settings) · ops (check-in condition, day close, uncollected) · main (router/boot)
+
+## Shop operations (`js/ops.js`)
+| Feature | Where | What it does |
+|---|---|---|
+| Condition at check-in | New repair form, job drawer | Power state, visible damage, screen lock + PIN/pattern (staff only, erased on delivery), customer confirmation. Printed on the job slip with signature lines. |
+| Day close | Money → Day close | Expected vs counted per payment method (with opening float, refunds and expenses), difference must be explained, cash carried to the next day, history of closes. |
+| Not collected | Jobs → Not collected, job drawer | Days since ready, WhatsApp pickup reminder with balance due, reminder log. |
+
+Website copy (hero, sections, social links) is editable in **Settings → Website → Website content**. The live website is a separate repo: [repair-shop-website](https://github.com/Manjurul-Islam/repair-shop-website).
 
 
 ## Customer website (`/site/`)

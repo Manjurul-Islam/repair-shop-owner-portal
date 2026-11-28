@@ -1,8 +1,9 @@
 'use strict';
+let NJF = null;
 const JV = { mode: LS.get('qf:jobsmode', 'list'), q: '', tech: '', branch: '' };
 const waLink = (phone, msg) => { let p = String(phone || '').replace(/\D/g, ''); if (p.startsWith('0')) p = '88' + p; return `https://wa.me/${p}?text=${encodeURIComponent(msg)}`; };
 const isOpen = j => !['delivered', 'cancelled'].includes(j.status);
-const isOverdue = j => isOpen(j) && j.due < todayS();
+const isOverdue = j => isOpen(j) && j.status !== 'ready' && j.due < todayS();
 const jobPill = j => pill(JOB_ST[j.status].l, JOB_ST[j.status].tone);
 const customerSelectOpts = () => [['', 'Select customer…'], ...[...DB.customers].sort((a, b) => a.name.localeCompare(b.name)).map(c => [c.id, `${c.name}${c.phone ? ' · ' + c.phone : ''}`]), ['__new', '＋ New customer']];
 
@@ -21,20 +22,22 @@ function openNewJob(pre = {}) {
       { name: 'imei', label: 'IMEI / serial', ph: 'Optional' }, { name: 'accessories', label: 'Accessories left', ph: 'SIM tray, case…' },
       { name: 'issue', label: 'Reported issue', type: 'textarea', req: true, span: 2, ph: 'What is wrong with the device?' },
       { name: 'svc', label: 'Service', type: 'select', options: svcOpts() }, { name: 'grade', label: 'Part', type: 'select', options: [['compatible', 'Premium compatible'], ['original', 'Original (OEM)']] },
+      { section: 'Condition at check-in' }, { type: 'html', html: intakeHtml() + '<div class="err ik-err" role="alert"></div>' },
       { section: 'Job details' },
       { name: 'priority', label: 'Priority', type: 'select', options: Object.entries(PRIORITY).map(([k, v]) => [k, v.l]) }, { name: 'techId', label: 'Technician', type: 'select', options: tl },
       { name: 'branch', label: 'Branch', type: 'select', options: DB.settings.branches }, { name: 'due', label: 'Promised date', type: 'date', req: true },
       { name: 'estimate', label: 'Estimated charge', type: 'number', min: 0, step: '0.01', prefix: cur(), ph: '0.00', hint: 'Labor / service charge. Parts are added later.' }, { name: 'advance', label: 'Advance received', type: 'number', min: 0, step: '0.01', prefix: cur(), ph: '0.00' },
       { name: 'method', label: 'Advance method', type: 'select', options: PAY_METHODS }
     ],
-    validate: v => { const e = {}; if (v.custId === '__new' && !v.newName) e.newName = 'Enter the customer name'; if (v.advance && v.estimate && v.advance > v.estimate) e.advance = 'More than the estimate'; return e; },
+    validate: v => { const e = {}; if (v.custId === '__new' && !v.newName) e.newName = 'Enter the customer name'; if (v.advance && v.estimate && v.advance > v.estimate) e.advance = 'More than the estimate'; const f = NJF, ie = f ? intakeErr(f) : ''; if (f) $('.ik-err', f).textContent = ie; if (ie) { e._ik = ie; if (!Object.keys(e).some(k => k !== '_ik')) $('.ik', f).scrollIntoView({ block: 'center', behavior: 'smooth' }); } return e; },
     onMount: (h, f) => {
+      bindIntake(f); NJF = f;
       const dl = document.createElement('datalist'); dl.id = 'brandList'; dl.innerHTML = brands.map(b => `<option value="${b}">`).join(''); f.appendChild(dl); f.elements.brand.setAttribute('list', 'brandList');
       bindSvcPrice(f);
       const tog = () => { const on = f.elements.custId.value === '__new'; ['newName', 'newPhone'].forEach(n => $(`[data-f=${n}]`, f).style.display = on ? '' : 'none'); }; f.elements.custId.addEventListener('change', () => { tog(); if (f.elements.custId.value === '__new') f.elements.newName.focus(); }); tog();
     },
     onSubmit: v => {
-      const j = createJob({ ...v, svcIds: v.svc ? [v.svc] : [], grade: v.svc && svcCfg(v.svc) && svcCfg(v.svc).graded ? v.grade : '', date: todayS() }); changed(); toast(`Repair <b>${j.code}</b> created`);
+      const j = createJob({ ...v, svcIds: v.svc ? [v.svc] : [], grade: v.svc && svcCfg(v.svc) && svcCfg(v.svc).graded ? v.grade : '', date: todayS() }); if (NJF) { j.intake = readIntake(NJF); logJob(j, 'Condition at check-in recorded'); } changed(); toast(`Repair <b>${j.code}</b> created`);
       go('jobs/' + j.code); return true;
     }
   });
@@ -117,8 +120,8 @@ async function moveJob(j, st) {
 function printSlip(j) {
   const c = custOf(j.custId) || {}, t = jobTotals(j), S = DB.settings;
   printDoc(`<div class="slip"><div class="top"><div><div class="brand">${esc(S.shop)}</div><div class="muted sm">${esc(S.address)}<br>${esc(S.phone)}</div></div><div style="text-align:right"><div class="badge">Job slip</div><h3 style="margin-top:6px">${j.code}</h3><div class="muted sm">${fmtDate(j.createdAt)}</div></div></div>
-  <table><tr><td class="muted">Bag tag</td><td class="r"><b>#${esc(j.tag || '')}</b></td></tr><tr><td class="muted">Customer</td><td class="r"><b>${esc(c.name || 'Walk-in')}</b><br>${esc(c.phone || '')}</td></tr><tr><td class="muted">Device</td><td class="r">${esc(j.brand)} ${esc(j.model)}${j.imei ? `<br><span class="muted sm">IMEI ${esc(j.imei)}</span>` : ''}</td></tr><tr><td class="muted">Issue</td><td class="r">${esc(j.issue)}</td></tr>${j.accessories ? `<tr><td class="muted">Accessories</td><td class="r">${esc(j.accessories)}</td></tr>` : ''}<tr><td class="muted">Promised</td><td class="r">${fmtDate(j.due)}</td></tr><tr><td class="muted">Estimate</td><td class="r">${money(t.total)}</td></tr><tr><td class="muted">Advance paid</td><td class="r">${money(t.paid)}</td></tr></table>
-  <div class="foot">Please bring this slip when collecting your device. Devices not collected within 30 days of notification may incur storage charges. ${esc(S.footer)}</div></div>`, 'Job slip ' + j.code);
+  <table><tr><td class="muted">Bag tag</td><td class="r"><b>#${esc(j.tag || '')}</b></td></tr><tr><td class="muted">Customer</td><td class="r"><b>${esc(c.name || 'Walk-in')}</b><br>${esc(c.phone || '')}</td></tr><tr><td class="muted">Device</td><td class="r">${esc(j.brand)} ${esc(j.model)}${j.imei ? `<br><span class="muted sm">IMEI ${esc(j.imei)}</span>` : ''}</td></tr><tr><td class="muted">Issue</td><td class="r">${esc(j.issue)}</td></tr>${j.accessories ? `<tr><td class="muted">Accessories</td><td class="r">${esc(j.accessories)}</td></tr>` : ''}${j.intake ? `<tr><td class="muted">Condition</td><td class="r">${esc(powerText(j.intake))}${condText(j.intake) ? '<br>' + esc(condText(j.intake)) : ''}</td></tr><tr><td class="muted">Screen lock</td><td class="r">${esc(lockText(j.intake))}${j.intake.pass ? ' (given to staff)' : ''}</td></tr>` : ''}<tr><td class="muted">Promised</td><td class="r">${fmtDate(j.due)}</td></tr><tr><td class="muted">Estimate</td><td class="r">${money(t.total)}</td></tr><tr><td class="muted">Advance paid</td><td class="r">${money(t.paid)}</td></tr></table>
+  <div class="foot">Please bring this slip when collecting your device. Devices not collected within 30 days of notification may incur storage charges. ${esc(S.footer)}</div>${j.intake ? `<div class="sig"><div><span></span>Customer signature: condition confirmed</div><div><span></span>Received by</div></div>` : ''}</div>`, 'Job slip ' + j.code);
 }
 
 /* ---------- drawer ---------- */
@@ -134,10 +137,10 @@ function openJobDrawer(code) {
       const steps = j.status === 'cancelled' ? `<div class="banner red">${ic('x', 15)}This job was cancelled.<button class="lnk" data-a="reopen">Reopen</button></div>` : `<div class="stepper">${JOB_FLOW.map((s, i) => `<button class="step ${i < idx ? 'done' : i === idx ? 'cur' : ''}" data-step="${s}" ${j.status === 'delivered' ? 'disabled' : ''}><i>${i < idx ? ic('check', 11) : i + 1}</i><span>${JOB_ST[s].l.replace(' for pickup', '').replace('Waiting for parts', 'Parts').replace('Awaiting approval', 'Quote')}</span></button>`).join('')}</div>`;
       const partsRows = j.parts.map(p => `<tr><td>${esc(p.name)}</td><td class="r">${p.qty}</td><td class="r">${money(p.price)}</td><td class="r">${money(p.qty * p.price)}</td>${edit ? `<td class="r"><button class="icon-btn sm" data-a="rmpart" data-id="${p.id}" aria-label="Remove part">${ic('x', 13)}</button></td>` : ''}</tr>`).join('');
       const pays = (j.invoiceId ? DB.payments.filter(p => p.invoiceId === j.invoiceId) : DB.payments.filter(p => p.jobId === j.id)).sort((a, b) => a.ts - b.ts);
-      return `${steps}${jobQuoteHtml(j)}
+      return `${steps}${jobReadyHtml(j)}${jobQuoteHtml(j)}
       <div class="tiles"><div><small>Total</small><b>${money(t.total)}</b></div><div><small>Paid</small><b>${money(t.paid)}</b></div><div class="${t.due > 0 ? 'warn' : ''}"><small>Balance due</small><b>${money(t.due)}</b></div><div class="${isOverdue(j) ? 'bad' : ''}"><small>Promised</small><b>${fmtShort(j.due)}</b></div></div>
       <section class="dsec"><div class="dsec-h">Customer</div><div class="cust-row"><a class="cust-l" href="#/customers/${c.id || ''}">${avatar(c.name, 36)}<span><b>${esc(c.name)}</b><small>${esc(c.phone || 'No phone')}</small></span></a>${c.phone ? `<div class="cbtns"><a class="btn sm" href="tel:${esc(c.phone)}">${ic('phone', 13)}Call</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(c.phone, `Hi ${c.name.split(' ')[0]}, your ${j.brand} ${j.model} (${j.code}) ${j.status === 'ready' ? 'is ready for pickup' : 'repair update: ' + JOB_ST[j.status].l} at ${DB.settings.shop}.${t.due > 0 ? ' Balance due: ' + money(t.due) : ''}`)}">WhatsApp</a></div>` : ''}</div></section>
-      ${jobWebHtml(j)}${jobReviewHtml(j)}
+      ${jobWebHtml(j)}${jobReviewHtml(j)}${jobIntakeHtml(j)}
       <section class="dsec"><div class="dsec-h">Device & job ${edit ? `<button class="lnk" data-a="edit">${ic('edit', 12)}Edit</button>` : ''}</div>${kvList([['Device', `${esc(j.brand)} ${esc(j.model)}`], ['Bag tag', `<span class="mono">#${esc(j.tag || '—')}</span>`], ['Service', jobSvcIds(j).map(id => svcCfg(id) ? esc(svcCfg(id).name) : '').filter(Boolean).join(', ') || '<span class="muted">Not linked</span>'], ['IMEI / serial', esc(j.imei) || '—'], ['Issue', esc(j.issue)], ['Accessories', esc(j.accessories) || '—'], ['Branch', esc(j.branch)], ['Received', fmtDate(j.createdAt)]])}
       <div class="inl"><label>Technician<select class="inp sm" data-jf="techId" ${edit ? '' : 'disabled'}><option value="">Unassigned</option>${opts(techs().map(u => [u.id, u.name]), j.techId)}</select></label><label>Priority<select class="inp sm" data-jf="priority" ${edit ? '' : 'disabled'}>${opts(Object.entries(PRIORITY).map(([k, v]) => [k, v.l]), j.priority)}</select></label><label>Promised date<input class="inp sm" type="date" data-jf="due" value="${j.due}" ${edit ? '' : 'disabled'}></label></div></section>
       <section class="dsec"><div class="dsec-h">Billing ${edit ? `<button class="lnk" data-a="charges">${ic('edit', 12)}Labor & discount</button>` : ''}</div>
@@ -159,6 +162,7 @@ function openJobDrawer(code) {
   h.el.addEventListener('click', e => {
     const j = J(); const s = e.target.closest('[data-step]'); if (s) return moveJob(j, s.dataset.step);
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'intake') openIntake(j); if (a === 'remind') logReminder(j); if (a === 'pw') { const s = $('.ik-pw', h.el); const on = s.textContent === '••••'; s.textContent = on ? s.dataset.pw : '••••'; b.textContent = on ? 'Hide' : 'Show'; }
     if (a === 'edit') openEditJob(j); if (a === 'charges') openCharges(j); if (a === 'addpart') openAddPart(j); if (a === 'rmpart') { removeJobPart(j, b.dataset.id); changed(); }
     if (a === 'pay') openRecordPayment(j.invoiceId ? { invoice: invOf(j.invoiceId) } : { job: j }); if (a === 'invoice') openInvoice(j.invoiceId); if (a === 'q-send') openSendQuote(j); if (a === 'q-yes') quoteAnswer(j, true); if (a === 'q-no') quoteAnswer(j, false); if (a === 'fb-hide') { const f = DB.feedback.find(x => x.jobId === j.id); if (f) { f.hidden = !f.hidden; changed(); toast(f.hidden ? 'Review hidden from the website' : 'Review shown on the website'); } } if (a === 'reopen') { setJobStatus(j, 'received'); changed(); }
   });
@@ -195,7 +199,7 @@ PAGES.jobs = {
     return {
       id: 'jobs', csvName: 'jobs', searchPh: 'Search job, customer, device, IMEI…', sort: 'due', dir: 'asc',
       rows: () => DB.jobs, search: j => `${j.code} ${j.brand} ${j.model} ${j.issue} ${j.imei} ${custName(j.custId)} ${custOf(j.custId) ? custOf(j.custId).phone : ''}`,
-      tabs: [{ k: 'open', l: 'Open', fn: isOpen }, ...['received', 'diagnosing', 'quote', 'waiting_parts', 'repairing', 'ready'].map(s => ({ k: s, l: JOB_ST[s].l.replace('Waiting for parts', 'Waiting parts').replace(' for pickup', '').replace('Awaiting approval', 'Approval'), fn: j => j.status === s })), { k: 'web', l: 'Online', fn: j => !!j.online && isOpen(j) }, { k: 'overdue', l: 'Overdue', fn: isOverdue }, { k: 'delivered', l: 'Delivered', fn: j => j.status === 'delivered' }, { k: 'cancelled', l: 'Cancelled', fn: j => j.status === 'cancelled' }, { k: 'all', l: 'All' }],
+      tabs: [{ k: 'open', l: 'Open', fn: isOpen }, ...['received', 'diagnosing', 'quote', 'waiting_parts', 'repairing', 'ready'].map(s => ({ k: s, l: JOB_ST[s].l.replace('Waiting for parts', 'Waiting parts').replace(' for pickup', '').replace('Awaiting approval', 'Approval'), fn: j => j.status === s })), { k: 'web', l: 'Online', fn: j => !!j.online && isOpen(j) }, { k: 'overdue', l: 'Overdue', fn: isOverdue }, { k: 'uncollected', l: 'Not collected', fn: isUncollected }, { k: 'delivered', l: 'Delivered', fn: j => j.status === 'delivered' }, { k: 'cancelled', l: 'Cancelled', fn: j => j.status === 'cancelled' }, { k: 'all', l: 'All' }],
       filters: [{ k: 'tech', l: 'All technicians', opts: () => techs().map(u => [u.id, u.name]), fn: (j, v) => j.techId === v }, { k: 'prio', l: 'Any priority', opts: () => Object.entries(PRIORITY).map(([k, v]) => [k, v.l]), fn: (j, v) => j.priority === v }, { k: 'branch', l: 'All branches', opts: () => DB.settings.branches, fn: (j, v) => j.branch === v }, { k: 'src', l: 'Any source', opts: () => [['web', 'Website'], ['counter', 'Counter']], fn: (j, v) => v === 'web' ? !!j.online : !j.online }],
       cols: [
         { k: 'code', label: 'Job', sort: j => +j.code.slice(3), render: j => `<span class="mono">${j.code}</span>${j.isWarranty ? ' <span class="mini-tag">W</span>' : ''}${j.online ? ' <span class="mini-tag web">Web</span>' : ''}`, csv: j => j.code },
@@ -204,7 +208,7 @@ PAGES.jobs = {
         { k: 'tech', label: 'Technician', hide: 'lg', sort: j => userName(j.techId), render: j => j.techId ? `<span class="who">${avatar(userName(j.techId), 22)}${esc(userName(j.techId).split(' ')[0])}</span>` : '<span class="muted">Unassigned</span>', csv: j => userName(j.techId) },
         { k: 'prio', label: 'Priority', hide: 'md', sort: j => ['normal', 'high', 'urgent'].indexOf(j.priority), render: j => pill(PRIORITY[j.priority].l, PRIORITY[j.priority].tone, false), csv: j => j.priority },
         { k: 'status', label: 'Status', sort: j => JOB_FLOW.indexOf(j.status), render: jobPill, csv: j => JOB_ST[j.status].l },
-        { k: 'due', label: 'Promised', sort: j => j.due, render: j => `<span class="${isOverdue(j) ? 'bad-t' : ''}">${fmtShort(j.due)}</span>`, csv: j => j.due },
+        { k: 'due', label: 'Promised', sort: j => j.due, render: j => j.status === 'ready' ? `<span class="${isUncollected(j) ? 'warn-t' : 'muted'}">Ready ${daysWaiting(j)}d</span>` : `<span class="${isOverdue(j) ? 'bad-t' : ''}">${fmtShort(j.due)}</span>`, csv: j => j.due },
         { k: 'total', label: 'Total', align: 'right', sort: j => jobTotals(j).total, render: j => money(jobTotals(j).total), csv: j => jobTotals(j).total }
       ],
       rowCls: j => isOverdue(j) ? 'row-od' : '', onRow: id => { const j = jobOf(id); go('jobs/' + j.code); },

@@ -37,22 +37,66 @@ async function ensureDemo() {
 function pwStrength(p) { let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++; return Math.min(4, s); }
 
 /* ---------- auth screens ---------- */
+/* Login illustration: the repair bench — a cutting mat, the phone being fixed, its part
+   tray and the receipt. Each feature step lights up its part of the bench. */
+function benchArt() {
+  const grid = Array.from({ length: 11 }, (_, i) => `<path d="M${20 + i * 40} 20V300"/>`).join('') + Array.from({ length: 8 }, (_, i) => `<path d="M20 ${20 + i * 40}H420"/>`).join('');
+  return `<svg class="bench" viewBox="0 0 440 320" role="img" aria-label="A phone on a repair bench with its replacement part and receipt">
+  <defs><linearGradient id="bnScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B76E8"/><stop offset="1" stop-color="#1B3F9E"/></linearGradient>
+  <linearGradient id="bnMat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
+  <radialGradient id="bnGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6FA3FF" stop-opacity=".45"/><stop offset="1" stop-color="#6FA3FF" stop-opacity="0"/></radialGradient></defs>
+  <rect x="20" y="20" width="400" height="280" rx="22" fill="url(#bnMat)" stroke="rgba(255,255,255,.14)"/>
+  <g class="bn-grid" stroke="rgba(255,255,255,.06)">${grid}</g>
+  <g class="bn-ruler" fill="rgba(255,255,255,.35)">${Array.from({ length: 20 }, (_, i) => `<rect x="${34 + i * 19}" y="28" width="1" height="${i % 5 ? 5 : 9}"/>`).join('')}</g>
+  <ellipse class="bn-glow" cx="160" cy="170" rx="120" ry="110" fill="url(#bnGlow)"/>
+  <!-- tools -->
+  <g class="bn-tool" stroke="rgba(255,255,255,.55)" stroke-width="2" fill="none" stroke-linecap="round"><path d="M58 248l40-40"/><path d="M96 204l8-8 6 6-8 8z" fill="rgba(255,255,255,.2)"/><path d="M60 272l52-6" opacity=".6"/></g>
+  <!-- phone -->
+  <g class="bn-phone" transform="rotate(-8 160 165)">
+    <rect x="112" y="62" width="100" height="200" rx="20" fill="#0A1A44" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
+    <rect x="120" y="70" width="84" height="184" rx="14" fill="url(#bnScr)"/>
+    <rect x="148" y="76" width="28" height="7" rx="3.5" fill="#0A1A44"/>
+    <g class="bn-crack" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"><path pathLength="1" d="M182 98l-18 34 10 10-22 42 6 8-12 24"/><path pathLength="1" d="M164 132l-20 -6M174 142l18 10M152 184l-14 4"/></g>
+    <g class="bn-ok"><circle cx="162" cy="162" r="22" fill="rgba(255,255,255,.16)"/><path d="M151 162l8 8 15-16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+  <!-- bag tag on a string -->
+  <g class="bn-tag"><path d="M212 96c22-8 34-2 46 10" stroke="rgba(255,255,255,.4)" fill="none" stroke-dasharray="3 3"/>
+    <g transform="rotate(10 282 112)"><rect x="254" y="98" width="72" height="28" rx="6" fill="#F8FAFF"/><circle cx="264" cy="112" r="3" fill="#0A1A44"/><text x="272" y="116" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="700" fill="#0A1A44">#A-2291</text></g></g>
+  <!-- part tray -->
+  <g class="bn-tray" transform="translate(0 -6)"><rect x="268" y="150" width="128" height="86" rx="14" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.22)" stroke-dasharray="4 4"/>
+    <g class="bn-part"><rect x="286" y="164" width="52" height="60" rx="8" fill="#0F2A6B" stroke="#A9C4FF" stroke-width="1.5"/><path d="M298 176h28M298 184h20" stroke="#A9C4FF" stroke-width="1.5" opacity=".7"/><rect x="346" y="176" width="34" height="8" rx="4" fill="#A9C4FF" opacity=".5"/><rect x="346" y="190" width="22" height="8" rx="4" fill="#A9C4FF" opacity=".3"/></g></g>
+  <!-- receipt -->
+  <g class="bn-receipt-w" transform="translate(4 16)"><g class="bn-receipt"><path d="M290 258h96v-6l-8 4-8-4-8 4-8-4-8 4-8-4-8 4-8-4-8 4-8-4-8 4-8-4z" fill="#F8FAFF"/><rect x="290" y="222" width="96" height="36" fill="#F8FAFF"/><rect x="300" y="232" width="40" height="5" rx="2.5" fill="#C9D6EF"/><rect x="300" y="243" width="26" height="5" rx="2.5" fill="#C9D6EF"/><text x="378" y="248" text-anchor="end" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="700" fill="#15803D">PAID</text></g></g>
+  </svg>`;
+}
 function mountAuthStory() {
   const story = document.querySelector('.auth-story');
   if (!story || story.dataset.mounted) return;
   story.dataset.mounted = 'true';
+  /* cursor spotlight on the grid — eased so it glides, never snaps */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const pat = story.querySelector('.story-pattern'); let tx = 0, ty = 0, x = 0, y = 0, on = 0, ton = 0, raf = 0;
+    const content = () => [...story.querySelectorAll('.story-brand,.story-copy,.story-steps')];
+    const setCut = () => { const r = story.getBoundingClientRect(), c = story.querySelector('.story-copy'); if (c) pat.style.setProperty('--cut', Math.round(c.getBoundingClientRect().top - r.top - 24) + 'px'); };
+    setCut(); addEventListener('resize', setCut);
+    const loop = () => { x += (tx - x) * .085; y += (ty - y) * .085; on += (ton - on) * .07;
+      pat.style.setProperty('--mx', x.toFixed(1) + 'px'); pat.style.setProperty('--my', y.toFixed(1) + 'px'); pat.style.setProperty('--on', on.toFixed(3));
+      raf = (Math.abs(tx - x) > .2 || Math.abs(ty - y) > .2 || Math.abs(ton - on) > .002) && story.isConnected ? requestAnimationFrame(loop) : 0; };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+    story.addEventListener('pointermove', e => { const r = story.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top;
+      const over = content().some(el => { const b = el.getBoundingClientRect(); return e.clientX >= b.left - 12 && e.clientX <= b.right + 12 && e.clientY >= b.top - 12 && e.clientY <= b.bottom + 12; });
+      if (on < .02) { x = tx; y = ty; } ton = over ? 0 : 1; kick(); });
+    story.addEventListener('pointerleave', () => { ton = 0; kick(); });
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let phase = 0, elapsed = 0, last = performance.now(), paused = reduced.matches;
   const buttons = [...story.querySelectorAll('[data-feature]')];
-  const pause = story.querySelector('[data-story-pause]');
   const paint = () => {
     buttons.forEach((b,n) => { b.classList.toggle('current',n===phase); b.setAttribute('aria-pressed',String(n===phase)); b.querySelector('.feature-progress i').style.transform = `scaleX(${n===phase ? elapsed/6000 : 0})`; });
     story.querySelectorAll('[data-scene]').forEach((p,n) => { p.classList.toggle('active',n===phase); p.setAttribute('aria-hidden',String(n!==phase)); });
     story.querySelector('[data-story]').dataset.phase = phase;
-    pause.textContent = paused ? '▶' : 'Ⅱ'; pause.setAttribute('aria-label',paused?'Play feature animation':'Pause feature animation'); pause.setAttribute('aria-pressed',String(paused));
   };
   buttons.forEach((b,n) => b.addEventListener('click',() => { phase=n;elapsed=0;last=performance.now();paint(); }));
-  pause.addEventListener('click',() => { paused=!paused;last=performance.now();paint(); });
   const timer = setInterval(() => {
     if (!story.isConnected) { clearInterval(timer); return; }
     const now=performance.now(), delta=now-last;last=now;
@@ -71,12 +115,9 @@ function authShell(inner, mode = 'onboarding') {
     {icon:'wallet',label:'Invoice INV-0128',title:'৳3,200.00 received',status:'Paid in full',rows:[['Parts','৳2,400.00'],['Labour','৳800.00'],['Method','bKash']]}];
   return `<div class="auth-stage"><div class="auth auth-redesign" data-auth-mode="${mode}">
     <aside class="auth-story" aria-label="About Benchly"><a href="#/login" class="story-brand" aria-label="Benchly home">${LOGO(32)}<span>Benchly</span></a>
-    <div class="product-scene simple-scene" data-story data-phase="0"><div class="scene-console" aria-hidden="true"><div class="scene-slides">
-      ${slides.map((p,n)=>`<div class="scene-slide ${n===0?'active':''}" data-scene="${n}"><div class="sc-head"><span class="sc-icon">${ic(p.icon,20)}</span><span class="sc-label">${p.label}</span><span class="sc-status">${ic('check',14)}${p.status}</span></div><h3>${p.title}</h3><dl>${p.rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`).join('')}
-    </div></div><p class="scene-note">Illustrative example</p></div>
+    <div class="story-pattern" aria-hidden="true"><i class="sp-grid"></i><i class="sp-glow"></i><span class="sp-hover"><i class="sp-spot"></i><i class="sp-lit"></i></span></div><span data-story hidden></span>
     <div class="story-copy"><h2>Run your repair shop<br>from one calm workspace.</h2><p>Repairs, parts, payments and your team — connected from check-in to handoff.</p></div>
     <div class="story-steps" role="group" aria-label="Benchly features">${features.map(([i,t,s],n)=>`<button type="button" class="feature-step ${n===0?'current':''}" data-feature="${n}" aria-pressed="${n===0}"><span class="feature-top">${ic(i,18)}</span><b>${t}</b><small>${s}</small><span class="feature-progress"><i></i></span></button>`).join('')}</div>
-    <div class="story-controls"><span>Preview changes every 6 seconds</span><button type="button" data-story-pause aria-label="Pause feature animation" aria-pressed="false">Ⅱ</button></div>
     </aside>
     <main class="auth-main"><div class="auth-brand mobile-brand">${LOGO(28)}<span>Benchly</span></div><div class="auth-box">${inner}</div><div class="auth-foot"><span>© ${new Date().getFullYear()} Benchly</span><span>${ic('lock',14)}Data stays in this browser (demo)</span></div></main>
   </div></div>`;

@@ -127,9 +127,42 @@ function websitePanel() {
       ${fieldHtml({ name: 'pickupFee', label: 'Courier pickup fee', type: 'number', min: 0, step: '10', prefix: cur(), hint: 'Added to the job when a customer chooses pickup.' }, W)}${fieldHtml({ name: 'since', label: 'In business since (year)', ph: 'e.g. 2016', hint: 'Shown in the website footer. Leave blank to hide.' }, W)}
       <div class="fsec span2">Opening hours</div><div class="span2 hours-g">${WEEK_ORDER.map(d => { const h = W.week[d]; return `<div class="hr-row" data-day="${d}"><b>${DAY_L[d]}</b><label class="check"><input type="checkbox" name="open${d}" ${h ? 'checked' : ''}><span>Open</span></label><input class="inp sm" type="time" name="from${d}" value="${h ? h[0] : '10:00'}" ${h ? '' : 'disabled'} aria-label="${DAY_L[d]} opens"><span class="muted">to</span><input class="inp sm" type="time" name="to${d}" value="${h ? h[1] : '21:00'}" ${h ? '' : 'disabled'} aria-label="${DAY_L[d]} closes"></div>`; }).join('')}</div>
       <div class="span2 hint">Website shows: ${hoursRows(W.week).map(r => `<b>${r[0]}</b> ${r[1]}`).join(' · ')}. Booking slots follow these hours.</div>
-      <div class="span2 f-actions"><button class="btn primary" type="submit">Save website settings</button></div></form></section>`;
+      <div class="span2 f-actions"><button class="btn primary" type="submit">Save website settings</button></div></form></section>
+    ${webContentPanel()}`;
+}
+function webContentPanel() {
+  const C = webContent(), sv = C.show, so = C.socials;
+  const tog = (k, l, h) => `<label class="wc-tog"><input type="checkbox" name="show_${k}" ${sv[k] ? 'checked' : ''}><span><b>${l}</b><small>${h}</small></span></label>`;
+  return `<section class="card pad"><div class="wc-h"><div><h3>Website content</h3><p class="muted-p">Headline, sections and social links on your homepage. Changes appear on an open website tab instantly.</p></div><a class="btn sm" href="site/index.html" target="_blank" rel="noopener">${ic('eye', 14)}Preview</a></div>
+    <form id="fWebC" class="fgrid inline-f" novalidate>
+      <div class="fsec span2">Hero</div>
+      ${fieldHtml({ name: 'announce', label: 'Announcement pill', span: 2, max: 60 }, C)}
+      ${fieldHtml({ name: 'h1a', label: 'Headline, line 1', max: 32 }, C)}${fieldHtml({ name: 'h1b', label: 'Headline, line 2 (accent)', max: 32 }, C)}
+      ${fieldHtml({ name: 'lede', label: 'Intro text', type: 'textarea', rows: 2, span: 2, max: 180 }, C)}
+      <div class="fsec span2">Homepage sections</div>
+      <div class="span2 wc-grid">${tog('track', 'Track a repair', 'Code + last 4 digits lookup')}${tog('reviews', 'Reviews', 'Visible reviews from Reviews')}${tog('guides', 'Repair guides', 'Technician articles')}${tog('faq', 'FAQ', 'Straight answers before booking')}</div>
+      <div class="fsec span2">Social links</div>
+      ${fieldHtml({ name: 'facebook', label: 'Facebook URL', ph: 'https://facebook.com/yourshop', hint: 'Leave blank to hide the icon.' }, so)}${fieldHtml({ name: 'instagram', label: 'Instagram URL', ph: 'https://instagram.com/yourshop' }, so)}
+      ${fieldHtml({ name: 'youtube', label: 'YouTube URL', ph: 'https://youtube.com/@yourshop' }, so)}
+      <label class="wc-tog span1"><input type="checkbox" name="whatsapp" ${so.whatsapp ? 'checked' : ''}><span><b>WhatsApp</b><small>Uses the main branch number</small></span></label>
+      <div class="span2 f-actions"><button class="btn ghost" type="button" data-wc-reset>Restore defaults</button><button class="btn primary" type="submit">Publish to website</button></div>
+    </form></section>`;
+}
+function bindWebContent(root, redraw) {
+  const f = $('#fWebC', root); if (!f) return; const E = f.elements, url = v => !v || /^https?:\/\/\S+\.\S+/.test(v);
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const v = k => E[k].value.trim();
+    if (!v('h1a')) return setErr(f, 'h1a', 'Add a headline');
+    for (const k of ['facebook', 'instagram', 'youtube']) if (!url(v(k))) return setErr(f, k, 'Enter a full link starting with https://');
+    DB.settings.web.content = { announce: v('announce'), h1a: v('h1a'), h1b: v('h1b'), lede: v('lede'),
+      socials: { facebook: v('facebook'), instagram: v('instagram'), youtube: v('youtube'), whatsapp: E.whatsapp.checked },
+      show: Object.fromEntries(['track', 'reviews', 'guides', 'faq'].map(k => [k, E['show_' + k].checked])) };
+    logAct('Published website content', 'settings'); changed(); redraw(); toast('Published — your website is updated');
+  });
+  $('[data-wc-reset]', f).addEventListener('click', async () => { if (!await confirmDialog({ title: 'Restore default content?', msg: 'Headline, sections and social links go back to the original text.', confirm: 'Restore' })) return; DB.settings.web.content = JSON.parse(JSON.stringify(CONTENT_DEFAULTS)); changed(); redraw(); toast('Defaults restored'); });
 }
 function bindWebsite(root, redraw) {
+  bindWebContent(root, redraw);
   const f = $('#fWeb', root); if (!f) return;
   f.addEventListener('change', e => { const m = /^open(\d)$/.exec(e.target.name || ''); if (m) ['from', 'to'].forEach(k => f.elements[k + m[1]].disabled = !e.target.checked); });
   f.addEventListener('submit', e => {

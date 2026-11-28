@@ -87,6 +87,7 @@ function setJobStatus(j, st, note) {
   logAct(`${j.code} moved to ${JOB_ST[st].l}`, 'jobs/' + j.code);
 }
 function deliverJob(j, { date, pay = 0, method = 'Cash', warrantyDays = 0 }) {
+  if (j.intake && j.intake.pass) { j.intake.pass = ''; j.intake.passErased = true; }
   date = date || todayS(); const t = jobTotals(j);
   const lines = []; if (t.labor) lines.push({ desc: 'Repair labor / service', qty: 1, price: t.labor, cost: 0 });
   j.parts.forEach(p => lines.push({ itemId: p.itemId, desc: p.name, qty: p.qty, price: p.price, cost: p.cost }));
@@ -216,7 +217,7 @@ function seedSample(db, techIds, cashierId) {
   const NAMES = ['Rafiq Ahmed', 'Nusrat Jahan', 'Tanvir Hasan', 'Sadia Islam', 'Mehedi Hasan', 'Farhana Akter', 'Imran Hossain', 'Shirin Sultana', 'Arif Chowdhury', 'Jannat Ferdous', 'Rakib Mahmud', 'Mitu Rahman', 'Kamal Uddin', 'Tasnim Khan', 'Shakil Ahmed', 'Rupa Das', 'Habib Rahman', 'Lamia Haque', 'Sohel Rana', 'Nabila Karim', 'Zahid Hasan', 'Mim Akter', 'Faisal Kabir', 'Anika Tabassum', 'Rony Sarker', 'Sumaiya Begum', 'Asif Iqbal', 'Rina Parvin', 'Jubayer Alam', 'Tania Sharmin'];
   NAMES.forEach(n => db.customers.push({ id: uid('c'), name: n, phone: '01' + pick([3, 5, 6, 7, 8, 9]) + ri(10000000, 99999999), email: R() < .4 ? n.split(' ')[0].toLowerCase() + ri(1, 99) + '@gmail.com' : '', address: pick(['Dhanmondi, Dhaka', 'Mirpur 10, Dhaka', 'Uttara Sector 7', 'Mohammadpur, Dhaka', 'Banani, Dhaka', 'Badda, Dhaka', 'Gulshan 2, Dhaka']), notes: '', createdAt: addDays(T, -ri(5, 90)) }));
   const DEV = [['Apple', 'iPhone 11'], ['Apple', 'iPhone 12'], ['Apple', 'iPhone 13'], ['Samsung', 'Galaxy A54'], ['Samsung', 'Galaxy A32'], ['Xiaomi', 'Redmi Note 12'], ['Realme', 'C55'], ['Vivo', 'Y20'], ['Oppo', 'A57'], ['Infinix', 'Hot 30'], ['Symphony', 'Z60']];
-  const ISSUES = [['Cracked screen', 'Screens', 3], ['Battery drains very fast', 'Batteries', 2], ['Not charging', 'Parts', 1.2], ['Water damage — dead', null, 4], ['No sound from speaker', 'Parts', .8], ['Rear camera blurry', 'Parts', 1.5], ['Back glass broken', 'Parts', 1.5], ['Hangs / software issue', null, 1.5], ['Power button stuck', 'Parts', .7], ['Screen flickering', 'Screens', 1.5]];
+  const ISSUES = [['Cracked screen', 'Screens', 3], ['Battery drains very fast', 'Batteries', 2], ['Not charging', 'Parts', 1.2], ['Water damage, won’t turn on', null, 4], ['No sound from speaker', 'Parts', .8], ['Rear camera blurry', 'Parts', 1.5], ['Back glass broken', 'Parts', 1.5], ['Hangs / software issue', null, 1.5], ['Power button stuck', 'Parts', .7], ['Screen flickering', 'Screens', 1.5]];
   const wIssues = []; ISSUES.forEach(i => { for (let k = 0; k < Math.round(i[2] * 2); k++) wIssues.push(i); });
   const findPart = (cat, model) => { const pool = db.items.filter(i => i.category === cat); const m = pool.filter(i => model.split(' ').some(w => w.length > 2 && i.name.includes(w))); return pick(m.length ? m : pool); };
   const branches = db.settings.branches;
