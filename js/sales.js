@@ -97,6 +97,7 @@ PAGES.sales = {
       if ((b = t.closest('[data-q]'))) { const l = POS.cart[+b.dataset.i]; const d = +b.dataset.q; if (l) { const it = itemOf(l.itemId); if (d > 0 && it && l.qty + 1 > it.stock) return toast(`Only ${it.stock} in stock`, { tone: 'err' }); l.qty += d; if (l.qty <= 0) POS.cart.splice(+b.dataset.i, 1); this.drawCart(); } return; }
       if ((b = t.closest('[data-prm]'))) { POS.cart.splice(+b.dataset.prm, 1); this.drawCart(); return; }
       if (t.closest('[data-custom]')) return openCustomLine();
+      if (t.closest('[data-pjump]')) { $('#pCart', this.root).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
       if (t.closest('[data-clear]')) { POS.cart = []; POS.discount = 0; POS.received = null; this.drawCart(); return; }
       if (t.closest('[data-charge]')) return posCharge();
       if ((b = t.closest('[data-pm]'))) { POS.method = b.dataset.pm; this.drawCart(); return; }
@@ -112,7 +113,7 @@ PAGES.sales = {
   draw() {
     const v = $('#sView', this.root);
     if (POS.tab === 'hist') { this.c = this.histCfg(); v.innerHTML = listHtml(this.c); listMount(this.c); return; }
-    v.innerHTML = `<div class="pos"><section class="pos-l"><div class="lv-bar"><label class="search wide">${ic('search', 15)}<input id="posSearch" type="search" placeholder="Search item or scan SKU, press Enter…" value="${esc(POS.q)}" autocomplete="off"></label></div><div class="chips">${['All', ...ITEM_CATS].map(c => `<button class="chip ${POS.cat === c ? 'on' : ''}" data-pcat="${c}">${c}</button>`).join('')}</div><div class="pgrid" id="pGrid"></div></section><section class="pos-r card" id="pCart"></section></div>`;
+    v.innerHTML = `<div class="pos"><section class="pos-l"><div class="lv-bar"><label class="search wide">${ic('search', 15)}<input id="posSearch" type="search" placeholder="Search item or scan SKU, press Enter…" value="${esc(POS.q)}" autocomplete="off"></label></div><div class="chips">${['All', ...ITEM_CATS].map(c => `<button class="chip ${POS.cat === c ? 'on' : ''}" data-pcat="${c}">${c}</button>`).join('')}</div><div class="pgrid" id="pGrid"></div><div class="pos-jump" id="posJump" hidden><span><small id="pjN"></small><b id="pjT"></b></span><button type="button" class="btn" data-pjump>Review Sale</button></div></section><section class="pos-r card" id="pCart"></section></div>`;
     this.drawGrid(); this.drawCart();
   },
   matches() { const q = POS.q.trim().toLowerCase(); return DB.items.filter(i => (POS.cat === 'All' || i.category === POS.cat) && (!q || (i.name + ' ' + i.sku).toLowerCase().includes(q))); },
@@ -122,6 +123,7 @@ PAGES.sales = {
   },
   drawCart() {
     const el = $('#pCart', this.root); if (!el) return; const t = posTotals(); this.drawGrid();
+    const pj = $('#posJump', this.root); if (pj) { const n0 = POS.cart.reduce((a, l) => a + l.qty, 0); pj.hidden = !n0; $('#pjN', pj).textContent = `${n0} item${n0 === 1 ? '' : 's'}`; $('#pjT', pj).textContent = money(t.total); }
     const CIC = { Screens: 'smartphone', Batteries: 'battery', Parts: 'chip', Accessories: 'headphones', Tools: 'catTool' }, PIC = { Cash: 'cash', bKash: 'mobilePay', Nagad: 'mobilePay', Card: 'creditCard' };
     const n = POS.cart.reduce((a, l) => a + l.qty, 0), cu = POS.cust && custOf(POS.cust);
     el.innerHTML = `<div class="cs-h"><div><h3>Current Sale</h3><small>${n ? `${n} item${n === 1 ? '' : 's'} · ${POS.cart.length} line${POS.cart.length === 1 ? '' : 's'}` : 'No items yet'}</small></div>${POS.cart.length ? `<button class="cs-clear" data-clear>${ic('trash', 14)}Clear</button>` : ''}</div>

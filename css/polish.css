@@ -292,3 +292,79 @@
 .att::after{content:"";width:14px;height:14px;margin-top:3px;background:currentColor;color:var(--text-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6s6 4.42 6 6-6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6s6 4.42 6 6-6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
 .att .att-t b{font-size:var(--fs-sm)!important;font-weight:500!important}
 #iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}@media (max-width:760px){#iKpis .kpis,#pKpis .kpis,#vKpis .kpis,#eSum>.kpis{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* ===================== Responsive pass (portal) ===================== */
+/* Very large: wider canvas, top bar aligned to the same content edges */
+@media (min-width:1920px){.view{max-width:1760px!important}.tb{padding-left:max(49px,calc((100% - 1760px)/2 + 35px))!important;padding-right:max(83px,calc((100% - 1760px)/2 + 69px))!important}}
+@media (min-width:2400px){.view{max-width:1920px!important}.tb{padding-left:max(24px,calc((100% - 1920px)/2 + 35px))!important;padding-right:max(24px,calc((100% - 1920px)/2 + 69px))!important}}
+
+/* Dashboard: same heading-to-content gap in every section; rail starts level with the KPI card */
+.dashboard-page .section-heading{margin:0 0 12px!important;min-height:24px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.reporting-area{gap:16px!important}.reporting-area>.section-heading{margin:0!important}
+@media (min-width:768px){.attention-area{padding-top:40px!important}}
+
+/* List toolbars: search grows, filters share the row, never clip their text */
+.lv-bar select.inp,.lv-bar .inp{min-width:0;max-width:100%;text-overflow:ellipsis}
+@media (max-width:767px){
+  .lv-bar,.bboard{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+  .lv-bar>.search,.bboard>.search{grid-column:1/-1}
+  .lv-bar>*:not(.search){width:100%!important}
+  .lv-bar .grow{display:none}
+}
+
+/* Tabs: one line, scroll quietly, fade the cut edge */
+.lv-tabs,.tabs,.set-nav{scrollbar-width:none}.lv-tabs::-webkit-scrollbar,.tabs::-webkit-scrollbar,.set-nav::-webkit-scrollbar{display:none}
+.lv-tabs button,.tabs button,.tabs .tab{white-space:nowrap;flex:none}
+@media (max-width:767px){.lv-tabs,.tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);padding-right:24px}}
+
+/* Settings: horizontal section nav on tablet/mobile, single-line labels */
+@media (max-width:900px){
+  .set{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+  .set-nav{position:static!important;flex-direction:row!important;overflow-x:auto;gap:4px!important;padding-bottom:4px;border-bottom:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  .set-nav button{flex:none;white-space:nowrap;height:36px!important;padding:0 12px!important}
+  .set-body{max-width:none!important}
+}
+
+/* Summary strip with an odd count: last item spans the row */
+@media (max-width:760px){#iKpis .kpis>.kpi:last-child:nth-child(odd),#pKpis .kpis>.kpi:last-child:nth-child(odd),#vKpis .kpis>.kpi:last-child:nth-child(odd),#eSum>.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1;border-left:0!important}}
+
+/* Tables become cards on phones */
+@media (max-width:640px){
+  .tbl-wrap{overflow:visible!important;border-radius:12px}
+  .tbl,.tbl tbody{display:block}.tbl thead{display:none}
+  .tbl tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;padding:14px 48px 14px 16px;position:relative;border-bottom:1px solid var(--line)}
+  .tbl tbody tr:last-child{border-bottom:0}
+  .tbl td{display:block;height:auto!important;padding:0!important;border:0!important;white-space:normal!important;text-align:left!important;min-width:0;font-size:var(--fs-sm)}
+  .tbl td::before{content:attr(data-l);display:block;margin-bottom:2px;font-size:11px;font-weight:500;color:var(--text-3);letter-spacing:.01em}
+  .tbl td[data-l=""]::before{display:none}
+  .tbl td.td-first{grid-column:1/-1;font-size:12px;color:var(--text-3)}.tbl td.td-first::before{display:none}
+  .tbl td:has(.ident){grid-column:1/-1;order:-1}.tbl td:has(.ident)::before{display:none}
+  .tbl td.td-first:has(.ident){order:-1}
+  .tbl td.w-more{position:absolute;top:10px;right:6px;width:auto!important}.tbl td.w-more::before{display:none}
+  .tbl td .clip{white-space:normal}
+  .tbl tr.row-od td:first-child{box-shadow:none!important}
+  .tbl td.hide-md,.tbl td.hide-lg{display:none!important}
+}
+
+/* POS on tablet/mobile: sticky summary bar that jumps to the cart */
+.pos-jump{display:none}
+@media (max-width:1100px){
+  .pos-jump{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 0;padding:10px 10px 10px 16px;border-radius:14px;background:#18181B;color:#fff;box-shadow:0 12px 32px -12px rgba(0,0,0,.35)}
+  .pos-jump small{display:block;font-size:12px;color:rgba(255,255,255,.7)}.pos-jump b{font-size:16px;font-weight:600}
+  .pos-jump .btn{height:40px;background:#fff;color:#18181B;border-color:#fff}
+  .pos-jump[hidden]{display:none}
+}
+
+/* Day close and wide forms */
+@media (max-width:767px){.dc-bar{flex-wrap:wrap}.dc-bar>*{flex:1 1 140px}.dc-t{display:block;overflow-x:auto}.dc-foot{flex-wrap:wrap}.dc-foot>*{flex:1 1 100%}}
+/* Top bar edges = page content edges */
+@media (min-width:1024px) and (max-width:1279px){.tb{padding-left:21px!important;padding-right:56px!important}}
+@media (min-width:1280px) and (max-width:1439px){.tb{padding-left:25px!important;padding-right:60px!important}}
+@media (min-width:1440px) and (max-width:1919px){.tb{padding-left:33px!important;padding-right:68px!important}}
+@media (max-width:1023px){.app:not(.nav-open) .sb{visibility:hidden;transition:transform .26s var(--ease),visibility 0s .26s}.app.nav-open .sb{visibility:visible;transition:transform .26s var(--ease)}}
+@media (max-width:1023px){
+  .nav-b:empty{display:none!important}
+  .app .uc-t{display:flex!important;flex-direction:column;min-width:0;line-height:1.2}
+  .nav-scrim{display:block!important;position:fixed;inset:0;z-index:65;background:rgb(15 15 20/.32);opacity:0;pointer-events:none;transition:opacity .26s var(--ease)}
+  .app.nav-open .nav-scrim{opacity:1;pointer-events:auto}
+}
