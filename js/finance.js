@@ -18,7 +18,7 @@ PAGES.expenses = {
   cfg() {
     const m = todayS().slice(0, 7), lm = iso(new Date(todayD().getFullYear(), todayD().getMonth() - 1, 1)).slice(0, 7);
     return {
-      id: 'expenses', csvName: 'expenses', searchPh: 'Search note or category…', sort: 'date', dir: 'desc', rows: () => DB.expenses, search: e => `${e.category} ${e.note} ${e.method}`,
+      id: 'expenses', csvName: 'expenses', searchPh: 'Search expenses…', sort: 'date', dir: 'desc', rows: () => DB.expenses, search: e => `${e.category} ${e.note} ${e.method}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'month', l: 'This month', fn: e => e.date.startsWith(m) }, { k: 'last', l: 'Last month', fn: e => e.date.startsWith(lm) }],
       filters: [{ k: 'cat', l: 'All categories', opts: () => EXP_CATS, fn: (e, v) => e.category === v }, { k: 'branch', l: 'All branches', opts: () => DB.settings.branches, fn: (e, v) => e.branch === v }],
       cols: [
@@ -34,7 +34,12 @@ PAGES.expenses = {
     const d = todayD(), m = todayS().slice(0, 7), lm = iso(new Date(d.getFullYear(), d.getMonth() - 1, 1)).slice(0, 7); const cm = DB.expenses.filter(e => e.date.startsWith(m)), pm = DB.expenses.filter(e => e.date.startsWith(lm));
     const tot = sum(cm, e => e.amount), ptot = sum(pm, e => e.amount); const by = {}; cm.forEach(e => by[e.category] = (by[e.category] || 0) + e.amount); const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
     return `<div class="kpis k4"><div class="kpi"><div class="kpi-l">This month</div><div class="kpi-v">${moneyW(tot)}</div><div class="kpi-d">${deltaHtml(tot, ptot, true, 'vs last month')}</div></div><div class="kpi"><div class="kpi-l">Last month</div><div class="kpi-v">${moneyW(ptot)}</div></div><div class="kpi"><div class="kpi-l">Top category</div><div class="kpi-v sm-v">${rows[0] ? esc(rows[0][0]) : '—'}</div><div class="kpi-d"><span class="kpi-s">${rows[0] ? money(rows[0][1]) : ''}</span></div></div><div class="kpi"><div class="kpi-l">Entries this month</div><div class="kpi-v">${cm.length}</div></div></div>
-    ${rows.length ? `<section class="card comp"><div class="card-h"><b>This month by category</b></div><div class="stackbar thick">${rows.map(r => `<i style="flex:${r[1]};background:${CAT_COL[r[0]] || '#9A9AA3'}" title="${esc(r[0])}: ${money(r[1])}"></i>`).join('')}</div><div class="legend2">${rows.map(r => `<span><i style="background:${CAT_COL[r[0]] || '#9A9AA3'}"></i>${esc(r[0])} <b>${money(r[1])}</b> <em>${Math.round(r[1] / tot * 100)}%</em></span>`).join('')}</div></section>` : ''}`;
+    ${rows.length ? (() => { const pby = {}; pm.forEach(e => pby[e.category] = (pby[e.category] || 0) + e.amount); const R = 52, C = 2 * Math.PI * R; let off = 0;
+      const arcs = rows.map(r => { const len = r[1] / tot * C, gap = rows.length > 1 ? 2 : 0; const el = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${CAT_COL[r[0]] || '#9A9AA3'}" stroke-width="16" stroke-dasharray="${Math.max(0, len - gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"><title>${esc(r[0])}: ${money(r[1])}</title></circle>`; off += len; return el; }).join('');
+      const mx = Math.max(...rows.map(r => r[1]));
+      return `<section class="card ex-cat"><div class="card-h"><div><h3>This Month By Category</h3><p>${rows.length} categor${rows.length === 1 ? 'y' : 'ies'} · compared with last month</p></div></div>
+        <div class="ex-body"><div class="ex-donut"><svg viewBox="0 0 140 140" role="img" aria-label="Spending by category"><circle r="${R}" cx="70" cy="70" fill="none" stroke="#EEF1F6" stroke-width="16"/>${arcs}</svg><div class="ex-mid"><small>Total</small><b>${moneyW(tot)}</b></div></div>
+        <ul class="ex-list">${rows.map(r => { const p = pby[r[0]] || 0, dd = p ? Math.round((r[1] - p) / p * 100) : null; return `<li><span class="ex-n"><i style="background:${CAT_COL[r[0]] || '#9A9AA3'}"></i>${esc(r[0])}</span><em class="ex-bar"><i style="width:${r[1] / mx * 100}%;background:${CAT_COL[r[0]] || '#9A9AA3'}"></i></em><b>${money(r[1])}</b><span class="ex-p">${Math.round(r[1] / tot * 100)}%</span><span class="ex-d ${dd === null ? 'new' : dd > 0 ? 'up' : dd < 0 ? 'down' : ''}">${dd === null ? 'New' : dd === 0 ? 'Same' : (dd > 0 ? '▲ ' : '▼ ') + Math.abs(dd) + '%'}</span></li>`; }).join('')}</ul></div></section>`; })() : ''}`;
   },
   render() { return `${pageHeader('Expenses', 'Operating costs that feed net profit.', `<button class="btn primary" data-addexp>${ic('plus', 15)}Add expense</button>`)}<div id="eSum"></div><div id="eView"></div>`; },
   mount(root) { this.root = root; this.c = this.cfg(); $('#eSum', root).innerHTML = this.summary(); $('#eView', root).innerHTML = listHtml(this.c); listMount(this.c); root.addEventListener('click', e => { if (e.target.closest('[data-addexp]')) openExpenseForm(); }); },
@@ -75,7 +80,7 @@ PAGES.warranty = {
   cfg() {
     const S = w => warStatus(w);
     return {
-      id: 'warranty', csvName: 'warranties', searchPh: 'Search code, device, customer, phone, IMEI…', sort: 'expires', dir: 'asc', rows: () => DB.warranties,
+      id: 'warranty', csvName: 'warranties', searchPh: 'Search warranties…', sort: 'expires', dir: 'asc', rows: () => DB.warranties,
       search: w => `${w.code} ${w.title} ${w.covers} ${custName(w.custId)} ${(custOf(w.custId) || {}).phone || ''} ${(w.jobId && jobOf(w.jobId) || {}).imei || ''}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'active', l: 'Active', fn: w => S(w) === 'active' }, { k: 'expiring', l: 'Expiring soon', fn: w => S(w) === 'expiring' }, { k: 'claimed', l: 'In claim', fn: w => S(w) === 'claimed' }, { k: 'expired', l: 'Expired', fn: w => S(w) === 'expired' }],
       filters: [{ k: 'kind', l: 'All types', opts: () => [['repair', 'Repair'], ['product', 'Product']], fn: (w, v) => w.kind === v }],

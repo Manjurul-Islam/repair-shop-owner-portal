@@ -45,7 +45,7 @@ function openCustomerDrawer(id) {
 PAGES.customers = {
   cfg() {
     return {
-      id: 'customers', csvName: 'customers', searchPh: 'Search name, phone, email…', sort: 'name', dir: 'asc', rows: () => DB.customers, search: c => `${c.name} ${c.phone} ${c.email} ${c.address}`,
+      id: 'customers', csvName: 'customers', searchPh: 'Search customers…', sort: 'name', dir: 'asc', rows: () => DB.customers, search: c => `${c.name} ${c.phone} ${c.email} ${c.address}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'due', l: 'Balance due', fn: c => custStats(c).due > 0 }, { k: 'repeat', l: 'Repeat', fn: c => custStats(c).jobs.length > 1 }, { k: 'new', l: 'New (30d)', fn: c => diffDays(todayS(), c.createdAt) <= 30 }],
       cols: [
         { k: 'name', label: 'Customer', sort: c => c.name.toLowerCase(), render: c => `<div class="ident">${avatar(c.name, 32)}<div><b>${esc(c.name)}</b><small>${esc(c.address) || 'No address'}</small></div></div>`, csv: c => c.name },

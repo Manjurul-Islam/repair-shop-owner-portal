@@ -125,7 +125,7 @@ function openPODrawer(code) {
 PAGES.purchases = {
   cfg() {
     return {
-      id: 'purchases', csvName: 'purchases', searchPh: 'Search PO or supplier…', sort: 'date', dir: 'desc', rows: () => DB.purchases, search: p => `${p.code} ${(supOf(p.supplierId) || {}).name}`,
+      id: 'purchases', csvName: 'purchases', searchPh: 'Search purchases…', sort: 'date', dir: 'desc', rows: () => DB.purchases, search: p => `${p.code} ${(supOf(p.supplierId) || {}).name}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'ordered', l: 'Ordered', fn: p => p.status === 'ordered' }, { k: 'received', l: 'Received', fn: p => p.status === 'received' }, { k: 'unpaid', l: 'Unpaid', fn: p => p.status !== 'cancelled' && poTotal(p) - poPaid(p) > .005 }, { k: 'cancelled', l: 'Cancelled', fn: p => p.status === 'cancelled' }],
       filters: [{ k: 'sup', l: 'All suppliers', opts: () => DB.suppliers.map(s => [s.id, s.name]), fn: (p, v) => p.supplierId === v }],
       cols: [
@@ -176,7 +176,7 @@ function openSupplierDrawer(id) {
 PAGES.suppliers = {
   cfg() {
     return {
-      id: 'suppliers', csvName: 'suppliers', searchPh: 'Search supplier, contact, phone…', sort: 'name', dir: 'asc', rows: () => DB.suppliers, search: s => `${s.name} ${s.contact} ${s.phone} ${s.email}`,
+      id: 'suppliers', csvName: 'suppliers', searchPh: 'Search suppliers…', sort: 'name', dir: 'asc', rows: () => DB.suppliers, search: s => `${s.name} ${s.contact} ${s.phone} ${s.email}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'due', l: 'We owe', fn: s => supDue(s.id) > .005 }],
       cols: [
         { k: 'name', label: 'Supplier', sort: s => s.name.toLowerCase(), render: s => `<div class="ident">${avatar(s.name, 32)}<div><b>${esc(s.name)}</b><small>${esc(s.contact) || '—'}</small></div></div>`, csv: s => s.name }, { k: 'phone', label: 'Phone', render: s => esc(s.phone), sort: s => s.phone },

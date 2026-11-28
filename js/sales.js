@@ -1,13 +1,20 @@
 'use strict';
 /* =============== INVOICE DOC =============== */
 function invoiceHtml(inv, forPrint = true) {
-  const S = DB.settings, c = custOf(inv.custId), paid = invPaid(inv), pays = DB.payments.filter(p => p.invoiceId === inv.id).sort((a, b) => a.ts - b.ts);
-  const j = inv.jobId && jobOf(inv.jobId); const sub = sum(inv.lines, l => l.qty * l.price);
-  return `<div class="top"><div><div class="brand">${esc(S.shop)}</div><div class="muted sm">${esc(S.address)}<br>${esc(S.phone)}${S.email ? ' · ' + esc(S.email) : ''}</div></div><div style="text-align:right"><div class="badge">${inv.void ? 'Void' : invStatus(inv) === 'paid' ? 'Paid' : 'Invoice'}</div><h3 style="margin-top:6px">${inv.code}</h3><div class="muted sm">Date ${fmtDate(inv.date)}${inv.due && inv.due !== inv.date ? '<br>Due ' + fmtDate(inv.due) : ''}</div></div></div>
-  <div class="grid2"><div><div class="muted sm">Billed to</div><b>${esc(c ? c.name : 'Walk-in customer')}</b><div class="sm">${esc(c ? c.phone : '')}<br>${esc(c ? c.address : '')}</div></div>${j ? `<div><div class="muted sm">Repair</div><b>${esc(j.code)} · ${esc(j.brand)} ${esc(j.model)}</b><div class="sm">${esc(j.issue)}</div></div>` : '<div></div>'}</div>
-  <table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${esc(l.desc)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
-  <div class="tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${inv.discount ? `<div><span>Discount</span><span>−${money(inv.discount)}</span></div>` : ''}<div class="g"><span>Total</span><span>${money(inv.amount)}</span></div><div><span>Paid</span><span>${money(paid)}</span></div>${!inv.void ? `<div><span><b>Balance due</b></span><span><b>${money(invBalance(inv))}</b></span></div>` : ''}</div>
-  ${pays.length ? `<div class="sm muted" style="margin-top:14px">Payments: ${pays.map(p => `${fmtShort(p.date)} ${esc(p.method)} ${money(p.amount)}`).join(' · ')}</div>` : ''}<div class="foot">${esc(S.footer)}</div>`;
+  const S = DB.settings, c = custOf(inv.custId), paid = invPaid(inv), bal = invBalance(inv), pays = DB.payments.filter(p => p.invoiceId === inv.id).sort((a, b) => a.ts - b.ts);
+  const j = inv.jobId && jobOf(inv.jobId), sub = sum(inv.lines, l => l.qty * l.price), st = inv.void ? 'void' : invStatus(inv) === 'paid' ? 'paid' : bal > 0 && inv.due < todayS() ? 'overdue' : 'due';
+  const stL = { void: 'Void', paid: 'Paid', overdue: 'Overdue', due: 'Balance due' }[st];
+  const mark = `<span class="iv-mark">${esc((S.shop || 'S').trim()[0].toUpperCase())}</span>`;
+  return `<div class="iv iv-${st}">
+  <header class="iv-head"><div class="iv-brand">${mark}<div><b>${esc(S.shop)}</b><small>${esc(S.address)}</small><small>${esc(S.phone)}${S.email ? ' · ' + esc(S.email) : ''}</small></div></div>
+    <div class="iv-id"><span class="iv-st">${stL}</span><h2>Invoice</h2><small>${esc(inv.code)}</small></div></header>
+  <dl class="iv-meta"><div><dt>Billed to</dt><dd><b>${esc(c ? c.name : 'Walk-in customer')}</b>${c && c.phone ? `<span>${esc(c.phone)}</span>` : ''}${c && c.address ? `<span>${esc(c.address)}</span>` : ''}</dd></div>
+    ${j ? `<div><dt>Repair</dt><dd><b>${esc(j.brand)} ${esc(j.model)}</b><span>${esc(j.code)}</span>${j.issue ? `<span>${esc(j.issue)}</span>` : ''}</dd></div>` : `<div><dt>Sale</dt><dd><b>Counter sale</b><span>${inv.lines.length} item${inv.lines.length === 1 ? '' : 's'}</span></dd></div>`}
+    <div class="iv-dates"><dt>Issued</dt><dd><b>${fmtDate(inv.date)}</b></dd>${inv.due && inv.due !== inv.date ? `<dt>Due</dt><dd><b>${fmtDate(inv.due)}</b></dd>` : ''}</div></dl>
+  <table class="iv-t"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead><tbody>${inv.lines.map(l => `<tr><td>${esc(l.desc)}</td><td class="r">${l.qty}</td><td class="r">${money(l.price)}</td><td class="r">${money(l.qty * l.price)}</td></tr>`).join('')}</tbody></table>
+  <div class="iv-sum"><div class="iv-pay">${pays.length ? `<dt>Payments</dt>${pays.map(p => `<span>${fmtShort(p.date)} · ${esc(p.method)}<b>${money(p.amount)}</b></span>`).join('')}` : ''}</div>
+    <div class="iv-tot"><div><span>Subtotal</span><span>${money(sub)}</span></div>${inv.discount ? `<div><span>Discount</span><span>−${money(inv.discount)}</span></div>` : ''}<div class="g"><span>Total</span><span>${money(inv.amount)}</span></div><div><span>Paid</span><span>${money(paid)}</span></div>${!inv.void ? `<div class="due"><span>Balance due</span><span>${money(bal)}</span></div>` : ''}</div></div>
+  <footer class="iv-foot"><span>${esc(S.footer || 'Thank you for your business.')}</span><span>${esc(inv.code)}</span></footer></div>`;
 }
 function openInvoice(id) {
   const i = invOf(id) || DB.invoices.find(x => x.code === id); if (!i) return;
@@ -23,7 +30,7 @@ function openInvoiceDrawer(code, standalone) {
   const I = () => invOf(i0.id);
   const h = drawer({
     width: 560, onClose: () => !standalone && quietHash('invoices'), title: () => I().code, sub: () => `${invPill(I())} <span class="muted">${I().type === 'job' ? 'Repair invoice' : 'POS sale'}</span>`,
-    render: () => { const i = I(), t = invPaid(i); return `<div class="tiles"><div><small>Total</small><b>${money(i.amount)}</b></div><div><small>Paid</small><b>${money(t)}</b></div><div class="${invBalance(i) > 0 ? 'warn' : ''}"><small>Balance</small><b>${money(invBalance(i))}</b></div><div><small>${invBalance(i) > 0 && i.due < todayS() ? 'Overdue since' : 'Date'}</small><b>${fmtShort(invBalance(i) > 0 && i.due < todayS() ? i.due : i.date)}</b></div></div><div class="doc">${invoiceHtml(i)}</div>${i.type === 'job' && i.jobId && jobOf(i.jobId) ? `<a class="btn sm" href="#/jobs/${jobOf(i.jobId).code}">${ic('wrench', 13)}Open job ${jobOf(i.jobId).code}</a>` : ''}`; },
+    render: () => { const i = I(), t = invPaid(i); return `<div class="tiles"><div><small>Total</small><b>${money(i.amount)}</b></div><div><small>Paid</small><b>${money(t)}</b></div><div class="${invBalance(i) > 0 ? 'warn' : ''}"><small>Balance</small><b>${money(invBalance(i))}</b></div><div><small>${invBalance(i) > 0 && i.due < todayS() ? 'Overdue since' : 'Date'}</small><b>${fmtShort(invBalance(i) > 0 && i.due < todayS() ? i.due : i.date)}</b></div></div><div class="doc iv-doc">${invoiceHtml(i)}</div>${i.type === 'job' && i.jobId && jobOf(i.jobId) ? `<a class="btn sm" href="#/jobs/${jobOf(i.jobId).code}">${ic('wrench', 13)}Open job ${jobOf(i.jobId).code}</a>` : ''}`; },
     actions: () => { const i = I(), a = [{ label: 'Print', icon: 'printer', fn: () => printDoc(invoiceHtml(I()), 'Invoice ' + I().code) }]; if (!i.void) { const c = custOf(i.custId); a.push({ label: 'Share', icon: 'zap', fn: (hh, b) => menu(b, [...(c && c.phone ? [{ l: 'WhatsApp', i: 'phone', fn: () => window.open(waLink(c.phone, shareText(I())), '_blank') }] : []), ...(c && c.email ? [{ l: 'Email', i: 'mail', fn: () => location.href = `mailto:${c.email}?subject=${encodeURIComponent('Invoice ' + I().code)}&body=${encodeURIComponent(shareText(I()))}` }] : []), { l: 'Copy summary', i: 'copy', fn: () => { navigator.clipboard && navigator.clipboard.writeText(shareText(I())); toast('Summary copied'); } }], { align: 'left' }) }); if (isMgr()) a.push({ label: 'Void', kind: 'ghost danger-t', fn: () => openVoidInvoice(I()) }); if (invBalance(i) > 0) a.push({ label: 'Record payment', kind: 'primary', icon: 'plus', fn: () => openRecordPayment({ invoice: I() }) }); } return a; }
   });
   h.el.addEventListener('click', e => { if (e.target.closest('a.btn')) h.close(true); });
@@ -31,7 +38,7 @@ function openInvoiceDrawer(code, standalone) {
 PAGES.invoices = {
   cfg() {
     return {
-      id: 'invoices', csvName: 'invoices', searchPh: 'Search invoice or customer…', sort: 'date', dir: 'desc', rows: () => DB.invoices, search: i => `${i.code} ${custName(i.custId)} ${i.type === 'job' ? 'repair' : 'pos sale'}`,
+      id: 'invoices', csvName: 'invoices', searchPh: 'Search invoices…', sort: 'date', dir: 'desc', rows: () => DB.invoices, search: i => `${i.code} ${custName(i.custId)} ${i.type === 'job' ? 'repair' : 'pos sale'}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'due', l: 'Balance due', fn: i => !i.void && invBalance(i) > 0 }, { k: 'overdue', l: 'Overdue', fn: i => !i.void && invBalance(i) > 0 && i.due < todayS() }, { k: 'paid', l: 'Paid', fn: i => invStatus(i) === 'paid' }, { k: 'void', l: 'Void', fn: i => i.void }],
       filters: [{ k: 'type', l: 'All types', opts: () => [['job', 'Repair'], ['sale', 'POS sale']], fn: (i, v) => i.type === v }],
       cols: [
@@ -128,7 +135,7 @@ PAGES.sales = {
   drawAll() { this.draw(); },
   histCfg() {
     return {
-      id: 'sales', csvName: 'sales', searchPh: 'Search sale or customer…', sort: 'ts', dir: 'desc', rows: () => DB.sales, search: s => `${s.code} ${custName(s.custId)} ${s.lines.map(l => l.name).join(' ')}`,
+      id: 'sales', csvName: 'sales', searchPh: 'Search sales…', sort: 'ts', dir: 'desc', rows: () => DB.sales, search: s => `${s.code} ${custName(s.custId)} ${s.lines.map(l => l.name).join(' ')}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'today', l: 'Today', fn: s => s.date === todayS() }, { k: 'void', l: 'Voided', fn: s => s.void }],
       cols: [
         { k: 'code', label: 'Sale', sort: s => s.code, render: s => `<span class="mono">${s.code}</span>` }, { k: 'ts', label: 'Date', sort: s => s.ts, render: s => fmtTs(s.ts), csv: s => s.date },

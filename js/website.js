@@ -72,7 +72,7 @@ function jobReviewHtml(j) {
 PAGES.reviews = {
   cfg() {
     return {
-      id: 'reviews', csvName: 'reviews', searchPh: 'Search customer, job, comment…', sort: 'at', dir: 'desc', rows: () => DB.feedback, search: f => `${f.name} ${f.code} ${f.text} ${f.model}`,
+      id: 'reviews', csvName: 'reviews', searchPh: 'Search reviews…', sort: 'at', dir: 'desc', rows: () => DB.feedback, search: f => `${f.name} ${f.code} ${f.text} ${f.model}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'live', l: 'On website', fn: f => !f.hidden }, { k: 'hidden', l: 'Hidden', fn: f => f.hidden }, { k: 'low', l: '3★ or lower', fn: f => f.rating <= 3 }],
       filters: [{ k: 'svc', l: 'All services', opts: () => DB.settings.services.map(s => [s.id, s.name]), fn: (f, v) => (f.svcIds || []).includes(v) }],
       cols: [

@@ -198,7 +198,7 @@ function bindBoard() {
 PAGES.jobs = {
   cfg() {
     return {
-      id: 'jobs', csvName: 'jobs', searchPh: 'Search job, customer, device, IMEI…', sort: 'due', dir: 'asc',
+      id: 'jobs', csvName: 'jobs', searchPh: 'Search jobs…', sort: 'due', dir: 'asc',
       rows: () => DB.jobs, search: j => `${j.code} ${j.brand} ${j.model} ${j.issue} ${j.imei} ${custName(j.custId)} ${custOf(j.custId) ? custOf(j.custId).phone : ''}`,
       tabs: [{ k: 'open', l: 'Open', fn: isOpen }, ...['received', 'diagnosing', 'quote', 'waiting_parts', 'repairing', 'ready'].map(s => ({ k: s, l: JOB_ST[s].l.replace('Waiting for parts', 'Waiting parts').replace(' for pickup', '').replace('Awaiting approval', 'Approval'), fn: j => j.status === s })), { k: 'web', l: 'Online', fn: j => !!j.online && isOpen(j) }, { k: 'overdue', l: 'Overdue', fn: isOverdue }, { k: 'uncollected', l: 'Not collected', fn: isUncollected }, { k: 'delivered', l: 'Delivered', fn: j => j.status === 'delivered' }, { k: 'cancelled', l: 'Cancelled', fn: j => j.status === 'cancelled' }, { k: 'all', l: 'All' }],
       filters: [{ k: 'tech', l: 'All technicians', opts: () => techs().map(u => [u.id, u.name]), fn: (j, v) => j.techId === v }, { k: 'prio', l: 'Any priority', opts: () => Object.entries(PRIORITY).map(([k, v]) => [k, v.l]), fn: (j, v) => j.priority === v }, { k: 'branch', l: 'All branches', opts: () => DB.settings.branches, fn: (j, v) => j.branch === v }, { k: 'src', l: 'Any source', opts: () => [['web', 'Website'], ['counter', 'Counter']], fn: (j, v) => v === 'web' ? !!j.online : !j.online }],

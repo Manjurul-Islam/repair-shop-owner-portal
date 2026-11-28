@@ -77,7 +77,7 @@ const Shell = {
 function openPalette() {
   if ($('.palette')) return;
   const wrap = document.createElement('div'); wrap.className = 'overlay top';
-  wrap.innerHTML = `<div class="palette" role="dialog" aria-label="Search"><div class="pal-in">${ic('search', 17)}<input type="text" placeholder="Search jobs, customers, parts, invoices or type a command…" aria-label="Search" autocomplete="off"><kbd>esc</kbd></div><div class="pal-list"></div></div>`;
+  wrap.innerHTML = `<div class="palette" role="dialog" aria-label="Search"><div class="pal-in">${ic('search', 17)}<input type="text" placeholder="Search or type a command…" aria-label="Search" autocomplete="off"><kbd>esc</kbd></div><div class="pal-list"></div></div>`;
   $('#layer').appendChild(wrap); const h = { el: wrap, closed: false, close() { if (h.closed) return; h.closed = true; STACK.splice(STACK.indexOf(h), 1); wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 160); } };
   STACK.push(h); requestAnimationFrame(() => wrap.classList.add('in'));
   const input = $('input', wrap), list = $('.pal-list', wrap); let items = [], sel = 0;
@@ -118,3 +118,5 @@ const ptWord = w => { const i = w.search(/[A-Za-z]/); if (i < 0) return w; const
 function ptCaseAll() { document.querySelectorAll(PT_SEL).forEach(el => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest('.cnt,.cnt-b,.pill,kbd,small,.muted,.mono,input,textarea,select') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let n; while ((n = tw.nextNode())) { const t = n.nodeValue.replace(/\S+/g, ptWord); if (t !== n.nodeValue) n.nodeValue = t; } }); }
 let __ptRaf = 0; new MutationObserver(() => { cancelAnimationFrame(__ptRaf); __ptRaf = requestAnimationFrame(ptCaseAll); }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
 document.addEventListener('DOMContentLoaded', ptCaseAll);
+
+(() => { if (typeof INV_CSS === 'undefined' || document.getElementById('iv-style')) return; const st = document.createElement('style'); st.id = 'iv-style'; st.textContent = INV_CSS; document.head.appendChild(st); })();

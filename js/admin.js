@@ -34,7 +34,7 @@ PAGES.staff = {
   cfg() {
     const m30 = addDays(todayS(), -30);
     return {
-      id: 'staff', csvName: 'staff', searchPh: 'Search name, email, role…', sort: 'name', dir: 'asc', rows: () => wsUsers(), search: u => `${u.name} ${u.email} ${ROLES[u.role].l} ${u.phone}`,
+      id: 'staff', csvName: 'staff', searchPh: 'Search staff…', sort: 'name', dir: 'asc', rows: () => wsUsers(), search: u => `${u.name} ${u.email} ${ROLES[u.role].l} ${u.phone}`,
       tabs: [{ k: 'all', l: 'All' }, { k: 'active', l: 'Active', fn: u => u.status !== 'inactive' }, { k: 'inactive', l: 'Deactivated', fn: u => u.status === 'inactive' }],
       filters: [{ k: 'role', l: 'All roles', opts: () => Object.entries(ROLES).map(([k, v]) => [k, v.l]), fn: (u, v) => u.role === v }],
       cols: [
