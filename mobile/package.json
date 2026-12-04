@@ -1,0 +1,23 @@
+{
+  "name": "benchly-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Benchly owner portal as a native Android/iOS app (Capacitor)",
+  "scripts": {
+    "sync-www": "node scripts/sync-www.mjs",
+    "build": "node scripts/sync-www.mjs && npx cap sync android",
+    "apk": "npm run build && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  }
+}

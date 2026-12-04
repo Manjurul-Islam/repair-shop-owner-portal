@@ -119,7 +119,7 @@ function authShell(inner, mode = 'onboarding') {
     <div class="story-copy"><h2>Run your repair shop<br>from one calm workspace.</h2><p>Repairs, parts, payments and your team — connected from check-in to handoff.</p></div>
     <div class="story-steps" role="group" aria-label="Benchly features">${features.map(([i,t,s],n)=>`<button type="button" class="feature-step ${n===0?'current':''}" data-feature="${n}" aria-pressed="${n===0}"><span class="feature-top">${ic(i,18)}</span><b>${t}</b><small>${s}</small><span class="feature-progress"><i></i></span></button>`).join('')}</div>
     </aside>
-    <main class="auth-main"><div class="auth-brand mobile-brand">${LOGO(28)}<span>Benchly</span></div><div class="auth-box">${inner}</div><div class="auth-foot"><span>© ${new Date().getFullYear()} Benchly</span><span>${ic('lock',14)}Data stays in this browser (demo)</span></div></main>
+    <main class="auth-main"><div class="auth-brand mobile-brand">${LOGO(28)}<span>Benchly</span></div><div class="auth-box">${inner}</div><div class="auth-foot"><span>© ${new Date().getFullYear()} Benchly</span><span>${ic('lock',14)}Data stays ${document.documentElement.classList.contains('is-app') ? 'on this device' : 'in this browser'} (demo)</span></div></main>
   </div></div>`;
 }
 const pwField = (name, label, ac, extra = '', aside = '') => `<div class="field" data-f="${name}"><div class="label-row"><label for="a_${name}">${label}</label>${aside}</div><div class="inp-wrap pw"><input class="inp" type="password" id="a_${name}" name="${name}" autocomplete="${ac}" ${extra}><button type="button" class="pw-t" data-pw aria-label="Show password" aria-pressed="false">${ic('eye', 18)}</button></div><div class="caps" hidden>${ic('alert',14)}Caps Lock is on</div><div class="err" role="alert"></div></div>`;
@@ -190,7 +190,7 @@ function authView(mode) {
     busy(true); const u = getUsers().find(x => x.email === r.email); u.salt = uid('s'); u.hash = await hashPw(pw, u.salt); u.failed = 0; u.lockUntil = 0; saveUser(u); LS.del('qf:reset');
     location.hash = '#/login'; setTimeout(() => toast('Password updated. Sign in with your new password'), 200);
   });
-  const first = $('input', form); first && first.focus();
+  const first = $('input', form); if (first && !document.documentElement.classList.contains('is-app')) first.focus();
 }
 
 /* ---------- onboarding ---------- */

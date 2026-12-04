@@ -76,6 +76,10 @@ async function callProvider({ provider, key, model, system, user, image }) {
 }
 
 module.exports = async (req, res) => {
+  /* The native app (Capacitor) runs on its own origin; allow it and the portal itself */
+  const origin = req.headers.origin || '';
+  if (/^(capacitor|ionic):\/\/localhost$|^https?:\/\/localhost(:\d+)?$/.test(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Benchly-Token'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); }
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const provider = String(process.env.AI_PROVIDER || '').toLowerCase(), key = process.env.AI_API_KEY, model = process.env.AI_MODEL || DEFAULT_MODEL[provider];
   const configured = !!(key && DEFAULT_MODEL[provider]);
   if (req.method === 'GET') return json(res, 200, { configured, provider: configured ? provider : null, model: configured ? model : null, needsToken: !!process.env.AI_ACCESS_TOKEN });

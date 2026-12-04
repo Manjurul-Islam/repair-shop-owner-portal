@@ -23,7 +23,7 @@ function modal({ title, sub, body, actions = [], size = 'md', onClose, dismiss =
     const b = e.target.closest('[data-act]'); if (b && !actions[b.dataset.act].submit) actions[b.dataset.act].fn && actions[b.dataset.act].fn(h, b);
   });
   STACK.push(h);
-  requestAnimationFrame(() => { wrap.classList.add('in'); const f = $('input:not([type=hidden]):not([type=checkbox]),select,textarea', wrap); f && f.focus({ preventScroll: true }); });
+  requestAnimationFrame(() => { wrap.classList.add('in'); if (document.documentElement.classList.contains('is-app')) return; const f = $('input:not([type=hidden]):not([type=checkbox]),select,textarea', wrap); f && f.focus({ preventScroll: true }); });
   return h;
 }
 

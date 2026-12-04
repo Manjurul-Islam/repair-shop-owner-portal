@@ -17,7 +17,7 @@ const AI = {
   check(force) {
     if (this.checking && !force) return this.checking;
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 3500);
-    this.checking = fetch('api/ai', { cache: 'no-store', signal: ctl.signal })
+    this.checking = fetch((window.API_BASE || '') + 'api/ai', { cache: 'no-store', signal: ctl.signal })
       .then(r => r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : { configured: false })
       .catch(() => ({ configured: false }))
       .then(s => { clearTimeout(t); this.status = s; document.dispatchEvent(new CustomEvent('ai:status')); return s; });
@@ -33,7 +33,7 @@ const AI = {
     const offline = async note => ({ result: o.offline ? await o.offline() : null, mode: 'offline', note });
     if (!this.live()) return offline('');
     try {
-      const r = await fetch('api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Benchly-Token': this.cfg().token || '' },
+      const r = await fetch((window.API_BASE || '') + 'api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Benchly-Token': this.cfg().token || '' },
         body: JSON.stringify({ task, input, image: o.image || null, context: { ...this.ctx(), ...(o.ctx || {}) } }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'AI request failed');
