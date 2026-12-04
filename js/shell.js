@@ -14,14 +14,14 @@ const Shell = {
     const collapsed = LS.get('qf:collapsed', false);
     $('#root').className = ''; $('#root').innerHTML = `<div class="app ${collapsed ? 'collapsed' : ''}" id="app">
       <aside class="sb" aria-label="Main navigation">
-        <div class="sb-top"><button class="ws" data-ws aria-label="Workspace menu"><span class="ws-mark" id="wsMark"></span><span class="ws-n" id="wsName"></span><span class="ws-c">${ic('down', 14)}</span></button><button class="icon-btn sb-x" data-scrim aria-label="Close menu">${ic('x', 18)}</button><button class="icon-btn collapse-b" data-collapse aria-label="Collapse sidebar">${ic('panel')}</button></div>
+        <div class="sb-top"><button class="ws" data-ws aria-label="Workspace menu"><span class="ws-mark" id="wsMark"></span><span class="ws-n" id="wsName"></span><span class="ws-c">${ic('down', 14)}</span></button><button class="icon-btn sb-x" data-scrim aria-label="Close menu">${ic('panel', 18)}</button><button class="icon-btn collapse-b" data-collapse aria-label="Collapse sidebar">${ic('panel')}</button></div>
         <nav class="nav" aria-label="Primary">${NAV_GROUPS.map(([g, keys]) => { const items = NAV.filter(n => keys.includes(n.k) && canSee(n.k)); return items.length ? `<div class="nav-g">${g ? `<span class="nav-h">${g}</span>` : ''}${items.map(n => `<a class="nav-i" href="#/${n.k}" data-nav="${n.k}" title="${n.l}">${ic(n.i, 18)}<span class="nav-l">${n.l}</span><span class="nav-b" data-badge="${n.k}"></span></a>`).join('')}</div>` : ''; }).join('')}</nav>
         <div class="sb-foot"><button class="usercard" data-user aria-label="Account menu"><span id="ucAv"></span><span class="uc-t"><b id="ucN"></b><small id="ucR"></small></span><span class="uc-m">${ic('more', 16)}</span></button></div>
       </aside>
       <div class="nav-scrim" data-scrim></div>
       <div class="main">
-        <header class="tb"><button class="icon-btn mob-menu" data-menu aria-label="Open menu">${ic('menu', 18)}</button>
-          <button class="cmdk" data-search>${ic('search', 15)}<span>Search repairs, customers, parts…</span><kbd>⌘K</kbd></button>
+        <header class="tb"><button class="icon-btn mob-menu" data-menu aria-label="Open menu">${ic('panel', 18)}</button>
+          <button class="cmdk" data-search aria-label="Search repairs, customers, parts">${ic('search', 15)}<span class="cmdk-l">Search repairs, customers, parts…</span><span class="cmdk-s" aria-hidden="true">Search</span><kbd>⌘K</kbd></button>
           <div class="tb-r"><button class="tb-ask" data-ask aria-label="Ask AI about your shop" title="Ask about your shop (answers from your records)"><svg class="ic tb-ask-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><defs><linearGradient id="aiG" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#275FCE"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs><g class="tb-ask-fill">${ICONS.aiBeautify}</g></svg><span>Ask AI</span></button><span class="tb-sep" aria-hidden="true"></span><button class="icon-btn bell" data-bell aria-label="Notifications">${ic('bell', 18)}<b class="dot" id="bellDot" hidden></b></button><button class="btn primary tb-new" data-newjob>${ic('plus', 18)}<span>New Repair</span></button></div></header>
         <main class="sheet" id="sheet"><div id="view" class="view"></div></main>
       </div></div>`;

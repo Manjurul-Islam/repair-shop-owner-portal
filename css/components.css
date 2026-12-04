@@ -548,3 +548,35 @@ html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!i
   .tb .cmdk{padding:0 10px!important;gap:6px!important}
   .tb .cmdk span::after{font-size:13.5px}
 }
+
+/* ===== Mobile pass 3 ===== */
+@media (max-width:640px){
+  /* Search fields: icon 12px from the edge, 8px to the text, text on the centre line */
+  .tb .cmdk span{font-size:14px!important;line-height:20px!important;display:block;height:20px}
+  .tb .cmdk span::after{content:none!important}
+  .search{gap:8px!important;padding-left:12px!important}
+  .search>svg,.tb .cmdk>svg{margin:0!important;flex:none}
+  .search input{padding-left:0!important;height:100%;line-height:20px}
+  /* Day Close: one card per method, values on a 2x2 grid */
+  .dc-t tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:16px 0!important}
+  .dc-t tbody td:nth-child(3),.dc-t tbody td:nth-child(4),.dc-t tfoot td:nth-child(3),.dc-t tfoot td:nth-child(4){display:block!important}
+  .dc-t tbody td:nth-child(n+2):nth-child(-n+5){background:#F8FAFC;border-radius:10px;padding:10px 12px!important}
+  .dc-t td::before{font-size:12px!important;line-height:16px;margin-bottom:4px!important}
+  .dc-t tbody td:nth-child(n+2):nth-child(-n+5){font-size:14px;line-height:20px;font-weight:500}
+  .dc-t td:nth-child(1){grid-column:1/-1!important;font-size:15px}
+  .dc-t td:nth-child(6),.dc-t td:nth-child(7){grid-column:1/-1!important}
+  .dc-t td:nth-child(7){padding:0 2px!important}
+  .dc-t tfoot tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:16px!important}
+  .dc-t tfoot td{background:none!important;padding:0!important}
+  .dc-t tfoot td:nth-child(6),.dc-t tfoot td:nth-child(7){grid-column:auto!important}
+  .dc-t tfoot td:nth-child(7){display:block!important}
+  .dc-t tfoot td:empty{display:none!important}
+  /* Dashboard: reporting period and location fill the width */
+  .overview-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px!important}
+  .overview-toolbar>*{min-width:0!important;width:100%!important}
+  .overview-select{display:grid!important;width:100%!important;flex:none!important}
+  .overview-select select.inp{width:100%!important;field-sizing:fixed!important}
+  .overview-toolbar>:not(.overview-select){grid-column:1/-1}
+}
+.cmdk .cmdk-s{display:none}
+@media (max-width:640px){.tb .cmdk .cmdk-l{display:none!important}.tb .cmdk .cmdk-s{display:block!important}}
