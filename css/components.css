@@ -582,3 +582,20 @@ html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!i
 @media (max-width:640px){.tb .cmdk .cmdk-l{display:none!important}.tb .cmdk .cmdk-s{display:block!important}}
 .overview-toolbar [hidden],#dReset[hidden]{display:none!important}
 @media (min-width:1024px){.app .sb .sb-x{display:none!important}}
+
+/* ===== Collapsed sidebar (desktop) ===== */
+@media (min-width:1024px){
+  .tb .mob-menu{display:none!important}
+  .app.collapsed .sb-top{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important}
+  .app.collapsed .sb-top .ws,.app.collapsed .sb-top .collapse-b{width:40px!important;height:40px!important;margin:0!important;padding:0!important;justify-content:center!important}
+  .app.collapsed .nav-i{position:relative;width:40px!important;height:40px!important;margin:0 auto!important;padding:0!important;gap:0!important;justify-content:center!important;border-radius:10px!important}
+  .app.collapsed .nav-i>svg{margin:0!important;flex:none}
+  .app.collapsed .nav-l{display:block!important;position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .app.collapsed .nav-b:not(:empty){display:inline-flex!important;align-items:center;justify-content:center;position:absolute!important;top:2px;right:0;margin:0!important;min-width:16px!important;height:16px!important;padding:0 4px!important;border-radius:999px!important;font-size:10px!important;line-height:16px!important;font-weight:600!important;box-shadow:0 0 0 2px var(--page,#F6F8FB)}
+  .app.collapsed .sb-foot .usercard{width:40px!important;height:40px!important;margin:0 auto!important;padding:0!important;justify-content:center!important}
+}
+@media (min-width:1024px){
+  .app.collapsed .nav-g{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;width:100%;align-items:center}
+  .app.collapsed .nav-g+.nav-g{border-top:1px solid var(--line)!important;margin-top:8px!important;padding-top:8px!important}
+}
+@media (min-width:1024px){.app.collapsed .nav-b:not(:empty){top:-3px!important;right:-5px!important}}

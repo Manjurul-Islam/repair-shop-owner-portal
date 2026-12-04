@@ -27,7 +27,7 @@ const Shell = {
       </div></div>`;
     $('#app').addEventListener('click', e => {
       const t = e.target; let b;
-      if (t.closest('[data-collapse]')) { const a = $('#app'); a.classList.toggle('collapsed'); LS.set('qf:collapsed', a.classList.contains('collapsed')); }
+      if (t.closest('[data-collapse]')) { const a = $('#app'); a.classList.toggle('collapsed'); LS.set('qf:collapsed', a.classList.contains('collapsed'));  Shell.collapseLabel(); }
       else if (t.closest('[data-ask]')) aiAsk();
       else if (t.closest('[data-menu]')) $('#app').classList.add('nav-open');
       else if (t.closest('[data-scrim]') || t.closest('.nav-i')) $('#app').classList.remove('nav-open');
@@ -39,7 +39,9 @@ const Shell = {
     });
     this.chrome();
   },
+  collapseLabel() { const b = $('[data-collapse]'), a = $('#app'); if (!b || !a) return; const c = a.classList.contains('collapsed'), l = c ? 'Expand sidebar' : 'Collapse sidebar'; b.setAttribute('aria-label', l); b.title = l; b.setAttribute('aria-expanded', String(!c)); },
   chrome() {
+  this.collapseLabel && this.collapseLabel();
     if (!$('#app')) return; $('#wsName').textContent = DB.settings.shop; $('#wsMark').textContent = (DB.settings.shop.trim()[0] || 'B').toUpperCase(); $('#ucAv').innerHTML = avatar(USER.name, 32); $('#ucN').textContent = USER.name; $('#ucR').textContent = ROLES[USER.role].l;
     const c = navCounts(); $$('[data-badge]').forEach(b => { const n = c[b.dataset.badge]; b.textContent = n || ''; b.classList.toggle('warn', b.dataset.badge === 'inventory' || b.dataset.badge === 'invoices'); });
     const n = this.unread().length; const d = $('#bellDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n;
