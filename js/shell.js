@@ -14,7 +14,7 @@ const Shell = {
     const collapsed = LS.get('qf:collapsed', false);
     $('#root').className = ''; $('#root').innerHTML = `<div class="app ${collapsed ? 'collapsed' : ''}" id="app">
       <aside class="sb" aria-label="Main navigation">
-        <div class="sb-top"><button class="ws" data-ws aria-label="Workspace menu"><span class="ws-mark" id="wsMark"></span><span class="ws-n" id="wsName"></span><span class="ws-c">${ic('down', 14)}</span></button><button class="icon-btn collapse-b" data-collapse aria-label="Collapse sidebar">${ic('panel')}</button></div>
+        <div class="sb-top"><button class="ws" data-ws aria-label="Workspace menu"><span class="ws-mark" id="wsMark"></span><span class="ws-n" id="wsName"></span><span class="ws-c">${ic('down', 14)}</span></button><button class="icon-btn sb-x" data-scrim aria-label="Close menu">${ic('x', 18)}</button><button class="icon-btn collapse-b" data-collapse aria-label="Collapse sidebar">${ic('panel')}</button></div>
         <nav class="nav" aria-label="Primary">${NAV_GROUPS.map(([g, keys]) => { const items = NAV.filter(n => keys.includes(n.k) && canSee(n.k)); return items.length ? `<div class="nav-g">${g ? `<span class="nav-h">${g}</span>` : ''}${items.map(n => `<a class="nav-i" href="#/${n.k}" data-nav="${n.k}" title="${n.l}">${ic(n.i, 18)}<span class="nav-l">${n.l}</span><span class="nav-b" data-badge="${n.k}"></span></a>`).join('')}</div>` : ''; }).join('')}</nav>
         <div class="sb-foot"><button class="usercard" data-user aria-label="Account menu"><span id="ucAv"></span><span class="uc-t"><b id="ucN"></b><small id="ucR"></small></span><span class="uc-m">${ic('more', 16)}</span></button></div>
       </aside>

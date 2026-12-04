@@ -413,3 +413,138 @@ html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!i
 .queue-card .qc-tabs .qc-n{display:inline-flex!important;align-items:center;justify-content:center;height:18px!important;min-width:18px;padding:0 5px!important;border-radius:999px;font-size:11.5px!important;line-height:1!important;font-weight:500!important;letter-spacing:0!important;background:#E4E7EC!important;color:#344054!important}
 .queue-card .qc-tabs button.on .qc-n{background:#EEF3FD!important;color:#275FCE!important}
 .queue-card .qc-tabs .qc-n.bad{background:#FEF3F2!important;color:#B42318!important}
+
+/* ===================== Mobile pass 2 ===================== */
+.sb-x{display:none}
+@media (max-width:1023px){
+  .app .sb{width:min(300px,86vw)!important;padding:12px 12px 12px!important;display:flex!important;flex-direction:column;box-shadow:0 0 0 1px rgba(16,24,40,.06),0 24px 48px -12px rgba(16,24,40,.24)}
+  .app .sb-top{display:flex!important;align-items:center;gap:8px;padding:0 0 12px!important;margin:0 0 8px!important;border-bottom:1px solid var(--line)}
+  .app .sb-top .ws{flex:1 1 auto;min-width:0;width:auto!important;height:44px}
+  .app .collapse-b{display:none!important}
+  .app .sb-x{display:inline-grid!important;place-items:center;width:40px!important;height:40px!important;flex:none;border-radius:10px}
+  .app .sb nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+  .app .sb nav::-webkit-scrollbar{display:none}
+  .app .sb .nav-i{width:100%!important;height:44px!important;padding:0 12px!important;gap:12px!important;border-radius:10px;font-size:15px}
+  .app .sb .nav-i .ic{width:20px!important;height:20px!important}
+  .app .sb .nav-b{margin-left:auto}
+  .app .sb .nav-h{padding:0 12px!important;margin:16px 0 4px!important}
+  .app .sb-foot{margin:8px 0 0!important;padding:12px 0 0!important;border-top:1px solid var(--line)}
+  .app .sb-foot>*{width:100%}
+}
+/* Top bar on phones: one 40px row, search fills the space */
+@media (max-width:640px){
+  .tb{gap:8px!important;padding:8px 16px!important}
+  .tb .mob-menu{margin-left:-8px}
+  .tb .cmdk{flex:1 1 auto;min-width:0;height:40px!important;padding:0 12px!important;gap:8px!important;justify-content:flex-start}
+  .tb .cmdk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .tb .cmdk kbd{display:none!important}
+  .tb .tb-r{gap:8px!important;flex:none}
+  .tb .tb-ask,.tb .bell{width:40px!important;height:40px!important}
+}
+/* Filter bars: a lone item in the last row takes the full width */
+@media (max-width:640px){
+  .lv-bar>.btn:last-child{grid-column:1/-1}
+  .lv-bar:has(> .lv-f:nth-last-child(1 of .lv-f):nth-child(odd of .lv-f))>.btn:last-child{grid-column:auto}
+  .lv-bar>.btn,.lv-bar>.lv-f{width:100%!important;max-width:none!important;field-sizing:fixed!important}
+}
+/* Reviews on phones */
+@media (min-width:641px){#rvView .tbl tbody td{padding-top:16px!important;padding-bottom:16px!important}}
+@media (max-width:640px){
+  #rvView .tbl tbody td{padding:0!important}
+  #rvView .tbl tbody tr{gap:12px 16px;padding:16px 48px 16px 16px}
+  #rvView .tbl td.hide-md{display:block!important;grid-column:1/-1;order:0}
+  #rvView .tbl td.hide-md::before{display:none}
+  #rvView .rx-c{max-width:none}
+  #rvView .tbl td[data-l=Website]{grid-column:1/-1}
+  .rx-ov>*{padding:20px 16px!important}
+  .rx-big b{font-size:40px;line-height:44px}
+  .rx-dist li{grid-template-columns:48px minmax(0,1fr) 64px;gap:10px}
+  .rx-lh{font-size:16px;line-height:24px;margin-top:4px}
+  .rx-grid{gap:12px;margin-bottom:24px}
+}
+/* Day Close on phones */
+@media (max-width:640px){
+  .dc-bar{display:grid!important;grid-template-columns:1fr 1fr;gap:12px!important;align-items:end}
+  .dc-bar label{display:grid;gap:6px;min-width:0}
+  .dc-bar label>.inp{width:100%!important;field-sizing:fixed!important}
+  .dc-bar .pill{grid-column:1/-1;justify-self:start}
+  .dc-card{padding:16px!important}
+  .dc-h{display:grid!important;gap:12px}
+  .dc-float,.dc-carry{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;width:100%}
+  .dc-float .inp-wrap,.dc-carry .inp-wrap{width:100%!important}
+  .dc-float input.inp,.dc-carry input.inp{width:100%!important}
+  .dc-t,.dc-t tbody,.dc-t tfoot{display:block;width:100%}
+  .dc-t thead{display:none}
+  .dc-t tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .dc-t td{display:block;padding:0!important;border:0!important;text-align:left!important;font-size:14px;min-width:0}
+  .dc-t td::before{display:block;margin-bottom:2px;font-size:12px;font-weight:500;color:var(--text-3)}
+  .dc-t td:nth-child(1){grid-column:1/-1;font-size:15px}
+  .dc-t td:nth-child(2)::before{content:"Received"}
+  .dc-t td:nth-child(3)::before{content:"Refunds"}
+  .dc-t td:nth-child(4)::before{content:"Expenses"}
+  .dc-t td:nth-child(5)::before{content:"Expected"}
+  .dc-t td:nth-child(6){grid-column:1/-1}
+  .dc-t td:nth-child(6)::before{content:"Counted"}
+  .dc-t td:nth-child(6) .dc-in{width:100%!important;max-width:none!important;height:44px!important;font-size:16px!important}
+  .dc-t td:nth-child(7){grid-column:1/-1}
+  .dc-t td:nth-child(7)::before{content:"Difference"}
+  .dc-t tfoot tr{border-bottom:0;background:#F8FAFC;border-radius:12px;padding:14px 12px;margin-top:12px}
+  .dc-t tfoot td:nth-child(1){grid-column:1/-1}
+  .dc-t tfoot td:nth-child(6),.dc-t tfoot td:nth-child(7){grid-column:auto}
+  .dc-foot{display:grid!important;grid-template-columns:1fr!important;gap:12px!important;margin-top:16px}
+  .dc-foot label{display:grid;gap:6px}
+  .dc-foot .inp{width:100%!important}
+  .dc-foot .btn.primary{width:100%;height:48px}
+  .dc-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px}
+}
+/* Invoice: no shadows on any element */
+.iv-doc,.iv-doc *,.iv-doc *::before,.iv-doc *::after,.doc .iv,.doc .iv *{box-shadow:none!important;text-shadow:none!important;filter:none!important}
+.iv-doc .iv-hero{border:1px solid #E4E7EC}
+@media (max-width:1023px){
+  .app .sb .nav-i{height:42px!important}
+  .app .sb nav{mask-image:linear-gradient(#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);padding-bottom:20px!important}
+}
+@media (max-width:640px){
+  #rvView .tbl tbody tr{grid-template-columns:minmax(0,1fr) auto!important;row-gap:12px!important;column-gap:12px!important;align-items:center}
+  #rvView .tbl td.td-first{grid-column:1/-1!important;order:-2!important}
+  #rvView .tbl td.td-first b{color:var(--text)!important;font-weight:600}
+  #rvView .tbl td[data-l=Rating]{grid-column:1!important;order:-1!important}
+  #rvView .tbl td[data-l=Date]{grid-column:2!important;order:-1!important;justify-self:end;text-align:right!important}
+  #rvView .tbl td[data-l=Rating]::before,#rvView .tbl td[data-l=Date]::before,#rvView .tbl td[data-l=Website]::before{display:none!important}
+  #rvView .tbl td.hide-md{order:0!important}
+  #rvView .tbl td[data-l=Website]{grid-column:1/-1!important;order:1!important}
+  #rvView .rx-c{gap:8px}
+}
+@media (max-width:720px){
+  .rx-fu-a{grid-template-columns:1fr 1fr!important;grid-template-areas:"d j" "c r";row-gap:10px!important}
+  .rx-fu-a .rx-d{grid-area:d;grid-column:auto!important;align-self:center}
+  .rx-fu-a .btn.ghost{grid-area:j;grid-column:auto!important;width:auto!important;justify-self:end;height:28px!important;padding:0 4px!important;color:var(--accent)!important;font-size:13px!important}
+  .rx-fu-a a.btn[href^="tel:"]{grid-area:c}
+  .rx-fu-a [data-rvreply]{grid-area:r}
+  .rx-fu-a:not(:has([data-rvreply])){grid-template-areas:"d j" "c c"}
+}
+@media (max-width:640px){
+  .dc-bar .pill{grid-column:1/-1!important;justify-self:start!important;margin:0!important}
+  .dc-h{grid-template-columns:minmax(0,1fr)!important}
+  .dc-h>*{width:100%!important;max-width:none!important;justify-self:stretch!important}
+  .dc-float .inp-wrap,.dc-carry .inp-wrap{display:flex!important;width:100%!important;max-width:none!important;height:44px}
+  .dc-float input.inp,.dc-carry input.inp{flex:1;height:44px!important;font-size:16px!important}
+  .dc-t td:nth-child(7){display:flex!important;align-items:center;justify-content:space-between;padding-top:2px!important}
+  .dc-t td:nth-child(7)::before{margin:0!important}
+}
+@media (max-width:640px){
+  .tb .cmdk span{font-size:0!important}
+  .tb .cmdk span::after{content:"Search";font-size:14px}
+  .search input,.lv-bar .inp,.view input.inp,.view select.inp,.modal .inp,.drawer .inp{font-size:16px!important}
+}
+@media (max-width:640px){
+  .drawer-f{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px!important}
+  .drawer-f>.grow,.drawer-f>span:empty{display:none!important}
+  .drawer-f>.btn{width:100%!important;margin:0!important;justify-content:center}
+}
+@media (max-width:359px){
+  .tb{gap:6px!important;padding:8px 12px!important}
+  .tb .tb-r{gap:6px!important}
+  .tb .cmdk{padding:0 10px!important;gap:6px!important}
+  .tb .cmdk span::after{font-size:13.5px}
+}
