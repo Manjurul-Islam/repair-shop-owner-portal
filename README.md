@@ -80,3 +80,10 @@ Every AI feature writes a draft. Staff check it before anything is saved or sent
 - `AI_ACCESS_TOKEN` (optional, recommended): enter the same value in Settings → AI Assistant
 
 Redeploy, then press **Check Again** in Settings → AI Assistant. If the AI call fails, each feature falls back to offline mode and says so. Screen-lock PINs and passwords are never sent.
+
+
+## Android app
+
+The native Android app lives in its own repo: [repair-shop-owner-android](https://github.com/Manjurul-Islam/repair-shop-owner-android).
+It includes this portal as a git submodule and builds it into the app. The app layout is part of this codebase
+(`css/app.css`, `js/app.js`, active only under `html.is-app`; preview it in a browser with `?app=1`).
