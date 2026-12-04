@@ -7,7 +7,7 @@ function getSessionUser() {
 }
 function startSession(u, remember = true) {
   localStorage.removeItem(SESS); sessionStorage.removeItem(SESS);
-  (remember ? localStorage : sessionStorage).setItem(SESS, JSON.stringify({ uid: u.id, at: Date.now() }));
+  (remember || document.documentElement.classList.contains('is-app') ? localStorage : sessionStorage).setItem(SESS, JSON.stringify({ uid: u.id, at: Date.now() }));
   u.lastLogin = Date.now(); u.failed = 0; u.lockUntil = 0; saveUser(u); loadWorkspace(u);
 }
 function loadWorkspace(u) { USER = u; DB = LS.get('qf:ws:' + u.wsId, null); if (!DB) { DB = newDB('My shop'); DB.id = u.wsId; saveNow(); } if (ensureShopConfig(DB)) saveNow(); }
@@ -71,7 +71,7 @@ function benchArt() {
 }
 function mountAuthStory() {
   const story = document.querySelector('.auth-story');
-  if (!story || story.dataset.mounted) return;
+  if (!story || story.dataset.mounted || document.documentElement.classList.contains('is-app')) return; /* hidden in the native app: skip its timers */
   story.dataset.mounted = 'true';
   /* cursor spotlight on the grid — eased so it glides, never snaps */
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

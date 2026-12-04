@@ -43,11 +43,15 @@ const APP = {
       if (t.closest('[data-more]')) { e.preventDefault(); this.buzz(); return this.more(); }
       if (t.closest('.bn-i[data-tab]')) this.buzz();
     });
-    const sheet = $('#sheet'); let last = 0;
+    /* Scroll: one read per frame, class writes only when the state flips */
+    const sheet = $('#sheet'), ab = $('#ab'), fab = $('#fab'); let last = 0, ticking = false, lifted = false, mini = false;
     sheet.addEventListener('scroll', () => {
-      const y = sheet.scrollTop; $('#ab').classList.toggle('lifted', y > 4);
-      const f = $('#fab'); if (f) f.classList.toggle('mini', y > last && y > 80); last = y;
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => { ticking = false; const y = sheet.scrollTop;
+        const l = y > 4; if (l !== lifted) { lifted = l; ab.classList.toggle('lifted', l); }
+        const m = y > last && y > 80 ? true : y < last ? false : mini; if (m !== mini) { mini = m; fab.classList.toggle('mini', m); } last = y; });
     }, { passive: true });
+    this.resetFab = () => { mini = false; fab.classList.remove('mini'); };
     this.ripples(app);
   },
   update(seg) {
@@ -57,8 +61,8 @@ const APP = {
     const inTabs = this.tabs().some(t => t.k === seg);
     $$('.bn-i[data-tab]').forEach(a => { const on = a.dataset.tab === seg; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
     const more = $('[data-more]'); more && more.classList.toggle('on', !inTabs);
-    const fab = $('#fab'); fab.hidden = !this.FAB[seg]; fab.classList.remove('mini');
-    $('#app').classList.toggle('has-fab', !!this.FAB[seg]);
+    const fab = $('#fab'); fab.hidden = !this.FAB[seg]; this.resetFab && this.resetFab();
+    $('#app').classList.toggle('has-fab', !!this.FAB[seg]); document.documentElement.classList.toggle('app-fab', !!this.FAB[seg]);
   },
   badges() {
     if (!$('#bn')) return; const c = navCounts();

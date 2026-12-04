@@ -18,6 +18,7 @@
     "@capacitor/status-bar": "^9.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0"
+    "@capacitor/cli": "^9.0.0",
+    "esbuild": "^0.28.2"
   }
 }

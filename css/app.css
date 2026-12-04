@@ -109,7 +109,7 @@ html.is-app .drawer-f .btn{height:48px!important;border-radius:12px!important;fo
 html.is-app .menu{border-radius:12px!important;min-width:200px!important;padding:8px 0!important;box-shadow:0 4px 16px rgba(16,24,40,.16),0 0 0 1px rgba(16,24,40,.04)!important}
 html.is-app .menu-i{min-height:48px!important;padding:0 16px!important;gap:12px!important;font-size:15px!important}
 html.is-app #toasts{left:16px!important;right:16px!important;bottom:calc(var(--bn-h) + var(--sa-b) + 12px)!important;top:auto!important;align-items:stretch!important;transform:none!important}
-html.is-app .app.has-fab~#toasts,html.is-app body:has(.app.has-fab) #toasts{bottom:calc(var(--bn-h) + var(--sa-b) + 88px)!important}
+html.is-app.app-fab #toasts{bottom:calc(var(--bn-h) + var(--sa-b) + 88px)!important}
 html.is-app .toast{width:100%!important;max-width:none!important;min-height:48px;border-radius:12px!important;background:#1F2937!important;color:#F9FAFB!important;border:0!important;box-shadow:0 4px 12px rgba(16,24,40,.24)!important;font-size:14px!important}
 html.is-app .toast .t-ic{color:#86EFAC!important}
 html.is-app .toast .t-undo{color:#A8C3F5!important;font-weight:600}
@@ -192,7 +192,6 @@ html.is-app .drawer-f>.btn:only-child,html.is-app .drawer-f>.btn:nth-child(odd):
 html.is-app .drawer-f:has(>.btn.primary)>.btn:not(.primary):nth-child(2):last-child{grid-column:1/-1}
 
 /* ---------- App sign-in: full-bleed native screen, no web card ---------- */
-html.is-app body:has(.auth){background:#fff}
 html.is-app .auth,html.is-app .auth-redesign{display:block!important;min-height:100dvh;background:#fff!important;padding:0!important}
 html.is-app .auth-story{display:none!important}
 html.is-app .auth-main{min-height:100dvh;display:flex!important;flex-direction:column;justify-content:flex-start;padding:calc(var(--sa-t) + 24px) 24px calc(var(--sa-b) + 20px)!important;background:#fff!important}
@@ -208,3 +207,19 @@ html.is-app .auth .btn.lg{height:52px!important;border-radius:14px!important;fon
 html.is-app .auth .or{margin:20px 0!important}
 html.is-app .auth-card-bottom{margin:24px 0 0!important;padding:0!important;border:0!important;background:none!important;text-align:center}
 html.is-app .auth-foot{margin-top:auto!important;padding-top:24px;justify-content:center}
+
+/* ---------- Performance ---------- */
+/* Isolate the scroller and the fixed chrome so scrolling only repaints content */
+html.is-app .sheet{contain:layout paint style}
+html.is-app .ab,html.is-app .bn{contain:layout paint style;transform:translateZ(0)}
+html.is-app .fab{transform:translateZ(0)}
+/* Independent blocks lay out and paint on their own */
+html.is-app .card,html.is-app .kpis,html.is-app .tbl-wrap,html.is-app .live-strip,html.is-app .queue-card{contain:layout paint}
+/* Off-screen rows and cards are skipped until they scroll near the viewport */
+html.is-app .tbl tbody tr{content-visibility:auto;contain-intrinsic-size:auto 132px}
+html.is-app .view>.card:nth-child(n+4),html.is-app .dashboard-page>section:nth-child(n+5),html.is-app .rx-grid,html.is-app .dc-card{content-visibility:auto;contain-intrinsic-size:auto 480px}
+/* Masks force an extra offscreen pass on every scroll frame; the tab strip doesn't need one */
+html.is-app .lv-tabs,html.is-app .sb nav{-webkit-mask-image:none!important;mask-image:none!important}
+html.is-app .lv-tabs{box-shadow:0 1px 0 var(--app-line)}
+/* Touch devices never hover: drop hover transitions that run on tap */
+@media (hover:none){html.is-app .tbl tbody tr,html.is-app .btn,html.is-app .nav-i{transition:none!important}}

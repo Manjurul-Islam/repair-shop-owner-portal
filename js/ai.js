@@ -423,4 +423,5 @@ function aiJobHtml(j) {
   if (!AI.enabled('message') && !AI.enabled('diagnose')) return '';
   return `<section class="dsec ai-sec"><div class="dsec-h">Assistant</div><div class="ai-acts">${AI.enabled('message') ? `<button type="button" class="btn sm" data-a="ai-msg">${ic('chat', 14)}Draft Message</button>` : ''}${AI.enabled('diagnose') && isOpen(j) ? `<button type="button" class="btn sm" data-a="ai-diag">${ic('stethoscope', 14)}Likely Causes</button>` : ''}</div></section>`;
 }
-document.addEventListener('DOMContentLoaded', () => setTimeout(() => AI.check(), 400));
+/* Check the AI service once the app is idle, off the startup path */
+document.addEventListener('DOMContentLoaded', () => (window.requestIdleCallback ? requestIdleCallback(() => AI.check(), { timeout: 4000 }) : setTimeout(() => AI.check(), 1500)));
