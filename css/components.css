@@ -599,3 +599,18 @@ html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!i
   .app.collapsed .nav-g+.nav-g{border-top:1px solid var(--line)!important;margin-top:8px!important;padding-top:8px!important}
 }
 @media (min-width:1024px){.app.collapsed .nav-b:not(:empty){top:-3px!important;right:-5px!important}}
+/* Collapsed sidebar: no scrollbar, icons fit the height */
+@media (min-width:1024px){
+  .app.collapsed .sb .nav{overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:none!important;-ms-overflow-style:none;scrollbar-gutter:auto!important;padding:0!important}
+  .app.collapsed .sb .nav::-webkit-scrollbar{display:none;width:0;height:0}
+  .app.collapsed .nav-g{gap:2px!important}
+  .app.collapsed .nav-g+.nav-g{margin-top:6px!important;padding-top:6px!important}
+}
+@media (min-width:1024px) and (max-height:880px){
+  .app.collapsed .nav-i{width:36px!important;height:36px!important}
+  .app.collapsed .sb-top .ws,.app.collapsed .sb-top .collapse-b,.app.collapsed .sb-foot .usercard{width:36px!important;height:36px!important}
+}
+@media (min-width:1024px) and (max-height:720px){
+  .app.collapsed .nav-i{height:32px!important}
+  .app.collapsed .nav-g+.nav-g{margin-top:4px!important;padding-top:4px!important}
+}
