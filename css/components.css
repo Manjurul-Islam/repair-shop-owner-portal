@@ -581,3 +581,4 @@ html body .dc-bar select.inp.sm{padding-left:12px!important;padding-right:36px!i
 .cmdk .cmdk-s{display:none}
 @media (max-width:640px){.tb .cmdk .cmdk-l{display:none!important}.tb .cmdk .cmdk-s{display:block!important}}
 .overview-toolbar [hidden],#dReset[hidden]{display:none!important}
+@media (min-width:1024px){.app .sb .sb-x{display:none!important}}
